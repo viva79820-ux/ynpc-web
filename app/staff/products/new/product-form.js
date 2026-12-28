@@ -87,6 +87,8 @@ export default function ProductForm() {
   );
   const [shipFee, setShipFee] = useState('');
   const [shipAmount, setShipAmount] = useState('3,000');
+  const [islandFee, setIslandFee] = useState('');
+  const [shipPeriod, setShipPeriod] = useState('');
   const [shipMethod, setShipMethod] = useState('직접배송');
   const [returnFee, setReturnFee] = useState('3,000');
   const [exchangeFee, setExchangeFee] = useState('6,000');
@@ -667,6 +669,32 @@ export default function ProductForm() {
                       ) : null}
                     </div>
                   </div>
+                  {shipFee === 'paid' ? (
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="island-fee">
+                        제주·도서산간 추가 배송비
+                      </label>
+                      <div>
+                        <div className={styles.unit}>
+                          <input
+                            id="island-fee"
+                            value={islandFee}
+                            inputMode="numeric"
+                            placeholder="미입력"
+                            onChange={(event) => setIslandFee(formatNumber(event.target.value))}
+                          />
+                          원
+                        </div>
+                        <p className={styles.hint}>
+                          {islandFee === ''
+                            ? '아직 입력하지 않았습니다. 추가하지 않으면 0을 입력합니다.'
+                            : digits(islandFee) === '0'
+                              ? '추가 배송비 없음으로 입력했습니다.'
+                              : `제주·도서산간에 ${islandFee}원을 더합니다.`}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="dm">
                       배송 방법<i className={styles.req}>*</i>
@@ -680,6 +708,20 @@ export default function ProductForm() {
                       <option>직접배송</option>
                       <option>택배</option>
                     </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="ship-period">
+                      예상 배송기간
+                    </label>
+                    <div>
+                      <input
+                        id="ship-period"
+                        placeholder="예: 결제 후 3영업일 이내 발송"
+                        value={shipPeriod}
+                        onChange={(event) => setShipPeriod(event.target.value)}
+                      />
+                      <p className={styles.hint}>조립·점검에 시간이 더 필요하면 예상 기간을 적습니다.</p>
+                    </div>
                   </div>
                   <div className={styles.field}>
                     <span className={styles.label}>반품·교환</span>
