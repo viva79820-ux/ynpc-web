@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import styles from './detail.module.css';
-import { formatWon, sampleTotal } from './sample';
+import { formatWon, relatedSampleProducts, sampleTotal } from './sample';
 
 const TEL = 'tel:01047882336';
 const PHOTOS = [
@@ -77,7 +77,7 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc }) {
+export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
   const [photo, setPhoto] = useState('front');
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
@@ -85,6 +85,7 @@ export default function ShopDetail({ product, photoSrc }) {
   const hasPhoto = Boolean(product.hasPhoto && photoSrc);
   const hasOptions = product.options.length > 0;
   const hasSpecs = product.specs.length > 0;
+  const related = relatedSampleProducts(product.id);
 
   const option = product.options.find((item) => item.id === optionId);
   const needOption = hasOptions && !optionId && !product.soldOut;
@@ -261,6 +262,33 @@ export default function ShopDetail({ product, photoSrc }) {
             </div>
           </aside>
         </div>
+
+        <section className={styles.more} aria-labelledby="shop-related">
+          <h2 id="shop-related">
+            다른 구성 상품 <span className={styles.ex}>예시</span>
+          </h2>
+          <div className={styles.cards}>
+            {related.map((item) => (
+              <a key={item.id} className={styles.card} href={'/shop/' + item.id}>
+                <div className={styles.cardPic}>
+                  {item.hasPhoto && relatedPhotoSrc ? (
+                    <img src={relatedPhotoSrc} alt="" />
+                  ) : (
+                    <div className={styles.ph}>상품 사진 없음</div>
+                  )}
+                </div>
+                <div className={styles.cardBody}>
+                  <h3>{item.shortName}</h3>
+                  <p>
+                    {item.category}
+                    {item.soldOut ? <span className={styles.sold}>품절</span> : null}
+                  </p>
+                  <b>{formatWon(item.price)}</b>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       </main>
       <div className={styles.bar}>
         <div>

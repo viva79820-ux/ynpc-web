@@ -460,6 +460,83 @@
   font-size: 16px;
 }
 
+.more {
+  padding: 36px 0;
+  border-top: 1px solid #dee6f1;
+}
+
+.more h2 {
+  font-size: 23px;
+  letter-spacing: -0.05em;
+  line-height: 1.4;
+}
+
+.ex {
+  font-size: 12px;
+  font-weight: 600;
+  color: #51647c;
+  border: 1px solid #dee6f1;
+  border-radius: 6px;
+  padding: 1px 7px;
+  background: #fff;
+  white-space: nowrap;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid #dee6f1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  display: block;
+}
+
+.card:hover {
+  border-color: #0859df;
+}
+
+.cardPic {
+  aspect-ratio: 4 / 3;
+  background: #fff;
+  overflow: hidden;
+}
+
+.cardPic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cardBody {
+  padding: 13px 15px 16px;
+}
+
+.cardBody h3 {
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cardBody p {
+  font-size: 14px;
+  color: #51647c;
+}
+
+.cardBody b {
+  display: block;
+  font-size: 19px;
+  color: #0859df;
+  margin-top: 7px;
+}
+
 .bar {
   display: none;
 }
@@ -493,6 +570,11 @@
 
   .body {
     display: block;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .side {
@@ -578,5 +660,17 @@
 
   .band {
     font-size: 15px;
+  }
+
+  .cardBody h3 {
+    font-size: 15px;
+  }
+
+  .cardBody b {
+    font-size: 17px;
+  }
+
+  .cardPic {
+    font-size: 12px;
   }
 }

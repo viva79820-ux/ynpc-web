@@ -142,6 +142,16 @@ export function getSampleProduct(id) {
   return PRODUCTS[id] || null;
 }
 
+export function relatedSampleProducts(id) {
+  const current = PRODUCTS[id];
+  if (!current) return [];
+  const others = Object.values(PRODUCTS).filter((item) => item.id !== id);
+  return [
+    ...others.filter((item) => item.category === current.category),
+    ...others.filter((item) => item.category !== current.category),
+  ];
+}
+
 export function formatWon(value) {
   return value.toLocaleString('ko-KR') + '원';
 }
