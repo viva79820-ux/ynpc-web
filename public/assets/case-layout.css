@@ -1,6 +1,6 @@
 [hidden] { display:none !important; }
 #site-menu a[aria-current] { color:#0859df; }
-.case-page, .staff-page { --line:#dee6f1; --muted:#51647c; --panel:#f4f8fe; }
+.case-page, .staff-page { --line:#dee6f1; --muted:#51647c; --panel:#f4f8fe; min-height:100vh; }
 .case-page :focus-visible, .staff-page :focus-visible { outline:2px solid var(--b); outline-offset:3px; }
 .case-banner { padding:31px 0 28px; }
 .case-banner h1, .staff-layout h1 { margin:0; font-size:32px; font-weight:750; line-height:1.36; }

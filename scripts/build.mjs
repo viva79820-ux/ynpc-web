@@ -1,11 +1,9 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
-const output = new URL('../dist/', import.meta.url);
 const root = new URL('../', import.meta.url);
-const read = (name) => readFile(new URL(name, root), 'utf8');
-const write = (name, text) => writeFile(new URL(name, output), text);
+const output = new URL('../public/assets/', import.meta.url);
 
 function readUrl(value, name) {
   if (!value) return '';
@@ -28,37 +26,14 @@ if (Boolean(supabaseUrl) !== Boolean(publishableKey)) {
   throw new Error('Supabase 주소와 공개용 키를 함께 설정해 주세요.');
 }
 
-await rm(output, { recursive: true, force: true });
-await mkdir(output);
-await cp(new URL('assets/', root), new URL('assets/', output), { recursive: true });
-for (const filename of ['index.html', 'style.css', 'app.js', 'robots.txt', 'sitemap.xml',
-  'google5691fca4c884c9b8.html', 'naver114411e4d5b934c0c1e117882888e203.html']) {
-  await cp(new URL(filename, root), new URL(filename, output));
-}
-
-const home = await read('index.html');
-const siteHeader = home.match(/<header>[\s\S]*?<\/header>/)[0]
-  .replaceAll('href="#', 'href="/#')
-  .replace(' onclick="toggle(false)"', '')
-  .replace('src="assets/', 'src="/assets/')
-  .replace('href="/cases"', 'href="/cases" aria-current="page"');
-const phoneDialog = home.match(/<dialog id="consult"[\s\S]*?<\/dialog>/)[0];
-const siteFooter = home.match(/<footer>[\s\S]*?<\/footer>/)[0];
-for (const name of ['cases', 'case-detail', 'staff-cases', 'staff-case-edit']) {
-  const html = await read('case-pages/' + name + '.html');
-  await write(name + '.html', html
-    .replace('<!-- site-header -->', () => siteHeader)
-    .replace('<!-- site-footer -->', () => siteFooter)
-    .replace('<!-- phone-dialog -->', () => phoneDialog));
-}
-
+await mkdir(output, { recursive: true });
 await build({
   absWorkingDir: fileURLToPath(root),
   entryPoints: {
     'cases': 'case-src/public.js',
     'staff-cases': 'case-src/staff.js',
   },
-  outdir: fileURLToPath(new URL('assets/', output)),
+  outdir: fileURLToPath(output),
   bundle: true,
   splitting: true,
   format: 'esm',

@@ -5,4 +5,8 @@ node_modules/
 Thumbs.db
 
 dist/
+.next/
 supabase/.temp/
+public/assets/cases.js
+public/assets/staff-cases.js
+public/assets/chunk-*.js

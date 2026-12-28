@@ -1,26 +1,55 @@
 # 영남컴퓨터 웹사이트
 
-`feat/installation-cases`의 1단계 검토 대상은 기존 홈페이지 메뉴, 공개 시공사례, 직원용 시공사례 관리입니다. 상품·회원·장바구니·주문·결제는 카페24에서 담당합니다.
+ynpc.kr 한 도메인에서 기존 출장 수리 안내, 시공사례, 쇼핑을 함께 운영할 계획입니다. 쇼핑·회원·주문은 카페24 쇼핑몰이 아니라 이 사이트 안에서 만듭니다. 데이터베이스는 Railway PostgreSQL을 쓸 예정이며, 연결과 도구 선택은 이후 단계에서 확인합니다.
+
+현재 브랜치 `feat/shop`의 토대는 Next.js App Router입니다. 홈과 시공사례 화면은 기존 HTML·JS·CSS를 유지합니다. 시공사례의 Supabase 로그인·DB·사진 저장은 2단계에서 Railway로 옮기기 전까지 그대로 둡니다.
 
 ## 로컬에서 보기
 
-Node.js 22 이상에서 `npm ci` 후 `npm run dev`를 실행합니다.
+Node.js 20.9 이상에서 실행합니다.
 
-- `http://127.0.0.1:4173/cases`에서 고객 화면을 봅니다. 상세 주소는 `/cases/{사례 ID}`입니다.
-- `http://127.0.0.1:4173/staff/cases`에서 직원으로 로그인합니다.
-- 연결 설정이 없으면 각 화면에서 준비 중 상태를 표시합니다. 시험용 상품·사례·가격은 빌드에 포함하지 않습니다.
+```
+npm ci
+npm run dev
+```
 
-## 전용 Supabase 연결
+개발 서버는 기본적으로 `http://localhost:3000`입니다.
 
-1. 영남컴퓨터 전용 프로젝트인지 확인한 다음 `supabase/migrations`의 SQL을 적용합니다. 기존 프로젝트에는 적용하지 않습니다.
-2. Supabase Auth에서 일반 가입을 끄고 직원 계정만 등록합니다. 접근을 허용할 직원의 Auth 사용자 ID를 `public.installation_case_staff.user_id`에 등록합니다. 직원 권한을 회수할 때는 이 등록을 해제합니다.
-3. 로컬 환경에서는 Git에서 제외된 `.env.local`에, Vercel에서는 대상 환경의 환경변수에 `YNPC_SUPABASE_URL`과 `YNPC_SUPABASE_PUBLISHABLE_KEY`를 둡니다. 브라우저 빌드에는 공개용 publishable 키가 사용됩니다. 비밀 키는 필요하지 않습니다.
-4. 카페24 주소가 확정된 뒤 `YNPC_SHOP_URL`을 설정하면 해당 쇼핑몰의 관련 상품 주소를 사례에 연결할 수 있습니다. 쇼핑 메뉴 공개는 카페24 화면 준비 뒤 진행합니다.
+운영과 같은 빌드를 확인하려면:
 
-비회원은 공개된 글과 그 글에 등록된 사진만 읽을 수 있습니다. 비공개 사진 링크는 발급하지 않습니다. 직원 권한은 글과 사진 모두에서 Supabase 정책이 확인합니다.
+```
+npm run build
+npm start
+```
 
-개발과 운영에는 같은 전용 프로젝트를 사용합니다. 공개 전에는 가상 자료만 사용하고, 공개 직전에 검수용 글·사진·계정을 확인해 삭제합니다. 대표 확인 뒤 main 반영과 배포를 진행합니다.
+- `/` 홈
+- `/cases`, `/cases/{사례 ID}` 공개 시공사례
+- `/staff/cases`, `/staff/cases/edit` 직원용 시공사례
+- `/shop`, `/login`, `/signup` 쇼핑·로그인·회원가입 준비 안내
+
+연결 설정이 없으면 시공사례 화면은 준비 중 상태를 표시합니다. 시험용 상품·사례·가격은 빌드에 넣지 않습니다.
+
+`npm run dev`와 `npm run build`는 먼저 `scripts/build.mjs`로 시공사례 번들을 `public/assets/`에 만듭니다. 사례 스크립트를 고친 뒤에는 개발 서버를 다시 시작하거나 `npm run build:cases`를 실행합니다.
+
+## 시공사례 연결과 화면 책임
+
+1. 영남컴퓨터 전용 Supabase 프로젝트인지 확인한 다음 `supabase/migrations`의 SQL을 적용합니다. 기존 프로젝트에는 적용하지 않습니다.
+2. Supabase Auth에서 일반 가입을 끄고 직원 계정만 등록합니다. 접근을 허용할 직원의 Auth 사용자 ID를 `public.installation_case_staff.user_id`에 등록합니다.
+3. 로컬은 Git에서 제외된 `.env.local`, 배포 환경은 환경변수에 `YNPC_SUPABASE_URL`과 `YNPC_SUPABASE_PUBLISHABLE_KEY`를 둡니다. 브라우저 번들에는 공개용 키만 들어갑니다.
+4. 쇼핑 주소가 정해지면 `YNPC_SHOP_URL`로 사례의 관련 상품 주소를 검사합니다.
+
+공개 화면의 메뉴·전화 창은 `case-src/public.js`가 담당합니다. 홈·준비 안내 화면의 메뉴·전화 창·서비스 상세는 `public/app.js`가 담당합니다. 한 화면에 두 스크립트를 같이 넣지 않습니다.
+
+## 단계별 범위
+
+- 1단계: Next.js 토대, 홈·메뉴, 검색엔진 파일과 배포 설정
+- 2단계: 시공사례를 Railway PostgreSQL로 옮기고 Supabase를 제거
+- 3단계: 회원 가입·로그인·약관과 직원 권한
+- 4단계: 상품과 판매관리
+- 5단계 이후: 장바구니·주문·결제·문의·리뷰. 결제 연동은 공식 확인 뒤에만 진행
+
+`main` 반영과 운영 배포는 확인 후에만 합니다.
 
 ## 글꼴
 
-Noto Sans KR 가변 글꼴을 화면 공통 글자와 나머지 한글로 나눠 저장했습니다. 브라우저는 표시하는 글자에 필요한 파일만 받습니다. 라이선스는 `assets/fonts/OFL.txt`에 있습니다. 분할을 다시 만들 때는 FontTools와 Brotli 환경에서 `scripts/split-korean-font.py`에 원본 가변 글꼴과 OFL 파일을 전달합니다.
+Noto Sans KR 가변 글꼴을 화면 공통 글자와 나머지 한글로 나눠 저장했습니다. 브라우저는 표시하는 글자에 필요한 파일만 받습니다. 라이선스는 `public/assets/fonts/OFL.txt`에 있습니다. 분할을 다시 만들 때는 FontTools와 Brotli 환경에서 `scripts/split-korean-font.py`에 원본 가변 글꼴과 OFL 파일을 전달합니다.
