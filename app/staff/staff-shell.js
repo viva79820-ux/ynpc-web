@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './page.module.css';
 
 const NAV = [
@@ -40,11 +40,42 @@ function NavLink({ item, current, onNavigate }) {
 
 export default function StaffShell({ current, title, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+  const menuCloseRef = useRef(null);
+  const menuWasOpen = useRef(false);
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
+  useEffect(() => {
+    if (!menuOpen) {
+      if (menuWasOpen.current) menuBtnRef.current?.focus();
+      menuWasOpen.current = false;
+      return undefined;
+    }
+    menuWasOpen.current = true;
+    menuCloseRef.current?.focus();
+    function onKey(event) {
+      if (event.key === 'Escape') closeMenu();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
     <div className={styles.page}>
       <div className={styles.app}>
         <aside className={`${styles.sb} ${menuOpen ? styles.sbOpen : ''}`} id="staff-menu">
+          <button
+            type="button"
+            className={styles.menuClose}
+            ref={menuCloseRef}
+            aria-label="메뉴 닫기"
+            onClick={closeMenu}
+          >
+            닫기
+          </button>
           <a className={styles.brand} href="/staff">
             영남컴퓨터
           </a>
@@ -59,7 +90,7 @@ export default function StaffShell({ current, title, children }) {
                       key={item.id}
                       item={item}
                       current={current}
-                      onNavigate={() => setMenuOpen(false)}
+                      onNavigate={closeMenu}
                     />
                   ))}
                 </div>
@@ -68,7 +99,7 @@ export default function StaffShell({ current, title, children }) {
                   key={entry.id}
                   item={entry}
                   current={current}
-                  onNavigate={() => setMenuOpen(false)}
+                  onNavigate={closeMenu}
                 />
               ),
             )}
@@ -79,10 +110,11 @@ export default function StaffShell({ current, title, children }) {
             <button
               type="button"
               className={styles.menuBtn}
-              aria-label={menuOpen ? '메뉴 닫기' : '메뉴 열기'}
+              ref={menuBtnRef}
+              aria-label="메뉴 열기"
               aria-expanded={menuOpen}
               aria-controls="staff-menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpen(true)}
             >
               ☰
             </button>
