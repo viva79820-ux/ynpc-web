@@ -31,24 +31,5 @@
       ]
     }
   ],
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/cases",
-      "destination": "/cases.html"
-    },
-    {
-      "source": "/cases/:id",
-      "destination": "/case-detail.html"
-    },
-    {
-      "source": "/staff/cases",
-      "destination": "/staff-cases.html"
-    },
-    {
-      "source": "/staff/cases/edit",
-      "destination": "/staff-case-edit.html"
-    }
-  ]
+  "buildCommand": "npm run build"
 }
