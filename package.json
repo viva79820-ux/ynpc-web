@@ -1,0 +1,15 @@
+{
+  "name": "ynpc-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --env-file-if-exists=.env.local scripts/build.mjs",
+    "dev": "npm run build && node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

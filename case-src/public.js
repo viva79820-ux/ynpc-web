@@ -1,0 +1,261 @@
+import {
+  approvedProductUrl, bindPhoneDialog, caseTable, caseUrl, categories, dateText,
+  getClient, isUuid, make, photoObjectUrl, phoneLink,
+} from './shared.js';
+
+const navigation = document.querySelector('#site-menu');
+const menu = document.querySelector('.menu');
+function toggleMenu(open) {
+  navigation.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+}
+menu.addEventListener('click', () => toggleMenu(!navigation.classList.contains('open')));
+navigation.addEventListener('click', () => toggleMenu(false));
+bindPhoneDialog();
+
+const page = document.querySelector('[data-case-view]');
+const client = getClient();
+const status = page.querySelector('[data-status]');
+const empty = page.querySelector('[data-empty]');
+const mediaUrls = new Set();
+function hideStatus() { status.hidden = true; }
+function message(text) {
+  status.textContent = text;
+  status.hidden = false;
+}
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return;
+  for (const url of mediaUrls) URL.revokeObjectURL(url);
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload();
+});
+
+async function addPhoto(container, path, alt) {
+  if (!path) return null;
+  try {
+    const url = await photoObjectUrl(client, path);
+    if (!url) return null;
+    if (!container.isConnected) {
+      URL.revokeObjectURL(url);
+      return null;
+    }
+    mediaUrls.add(url);
+    const image = make('img');
+    image.src = url;
+    image.alt = alt;
+    image.decoding = 'async';
+    const placeholder = container.querySelector('span:not(.photo-hint)');
+    image.addEventListener('load', () => { if (placeholder) placeholder.hidden = true; }, { once: true });
+    image.addEventListener('error', () => image.remove(), { once: true });
+    container.prepend(image);
+    return image;
+  } catch {
+    return null;
+  }
+}
+
+if (!client) {
+  message('시공사례를 준비 중입니다.');
+} else if (page.dataset.caseView === 'list') {
+  const cards = page.querySelector('[data-results]');
+  const form = page.querySelector('form');
+  const filters = [...page.querySelectorAll('[data-filter]')];
+  const more = page.querySelector('[data-more]');
+  const step = 12;
+  let category = '';
+  let offset = 0;
+  let generation = 0;
+
+  const pending = new WeakMap();
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      const { path, alt } = pending.get(entry.target);
+      void addPhoto(entry.target, path, alt);
+    }
+  }, { rootMargin: '160px' });
+
+  function displayCard(item) {
+    const link = make('a', '', 'card case-card');
+    link.href = caseUrl(item.id);
+    const photo = make('div', '', 'case-photo card-photo');
+    photo.append(make('span', '시공사례 사진'));
+    const body = make('div', '', 'case-card-body');
+    body.append(make('p', categories[item.category], 'case-type'),
+      make('h2', item.title));
+    if (item.region) body.append(make('p', item.region, 'case-place'));
+    if (item.summary) body.append(make('p', item.summary, 'case-summary'));
+    link.append(photo, body);
+    if (item.photo_paths[0]) {
+      pending.set(photo, { path: item.photo_paths[0], alt: item.title });
+      observer.observe(photo);
+    }
+    return link;
+  }
+
+  async function load(reset) {
+    const current = ++generation;
+    if (reset) {
+      observer.disconnect();
+      for (const url of mediaUrls) URL.revokeObjectURL(url);
+      mediaUrls.clear();
+      cards.replaceChildren();
+      offset = 0;
+    }
+    empty.hidden = true;
+    more.hidden = true;
+    message('시공사례를 불러오는 중입니다.');
+    const title = form.elements.title.value.trim().replace(/[\\%_*]/g, '\\$&');
+    let query = client.from(caseTable)
+      .select('id,title,category,region,summary,photo_paths,published_at')
+      .eq('status', 'published').order('published_at', { ascending: false })
+      .order('id', { ascending: false }).range(offset, offset + step);
+    if (category) query = query.eq('category', category);
+    if (title) query = query.ilike('title', '%' + title + '%');
+    const { data, error } = await query;
+    if (current !== generation) return;
+    if (error) {
+      message('시공사례를 불러오지 못했습니다. 검색을 다시 눌러 주세요.');
+      return;
+    }
+    hideStatus();
+    const visible = data.slice(0, step);
+    cards.append(...visible.map(displayCard));
+    offset += visible.length;
+    more.hidden = data.length <= step;
+    empty.hidden = offset !== 0;
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void load(true);
+  });
+  for (const filter of filters) {
+    filter.addEventListener('click', () => {
+      category = filter.dataset.filter;
+      for (const item of filters) item.setAttribute('aria-pressed', String(item === filter));
+      void load(true);
+    });
+  }
+  more.addEventListener('click', () => { void load(false); });
+  void load(true);
+} else {
+  const id = location.pathname.split('/').filter(Boolean).at(-1);
+  const article = page.querySelector('article');
+  const photoDialog = page.querySelector('dialog');
+
+  function photoButton(path, alt) {
+    const button = make('button', '', 'story-photo case-photo');
+    button.type = 'button';
+    button.disabled = true;
+    button.append(make('span', '시공사례 사진'));
+    const hint = make('span', '눌러서 확대', 'photo-hint');
+    hint.hidden = true;
+    button.append(hint);
+    button.setAttribute('aria-label', alt + ' 확대');
+    button.addEventListener('click', () => {
+      const source = button.querySelector('img');
+      if (!source) return;
+      const image = photoDialog.querySelector('img');
+      image.src = source.src;
+      image.alt = alt;
+      photoDialog.showModal();
+    });
+    return { button, async load() {
+      const image = await addPhoto(button, path, alt);
+      if (!image) return;
+      button.disabled = false;
+      hint.hidden = false;
+    } };
+  }
+
+  function textSection(field, content) {
+    const group = page.querySelector('[data-' + field + ']');
+    group.hidden = !content;
+    if (content) group.querySelector('p').textContent = content;
+  }
+
+  async function showCase() {
+    if (!isUuid(id)) {
+      hideStatus();
+      empty.hidden = false;
+      return;
+    }
+    const { data: item, error } = await client.from(caseTable)
+      .select('id,title,category,region,work_date,customer_request,proposal,specs,process,result,photo_paths,related_product_url')
+      .eq('status', 'published').eq('id', id).maybeSingle();
+    if (error) {
+      message('시공사례를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    hideStatus();
+    if (!item) {
+      empty.hidden = false;
+      return;
+    }
+
+    document.title = item.title + ' | 영남컴퓨터';
+    page.querySelector('h1').textContent = item.title;
+    page.querySelector('[data-meta]').textContent = [categories[item.category], item.region, dateText(item.work_date)].filter(Boolean).join(' · ');
+    article.hidden = false;
+
+    const [cover, ...rest] = item.photo_paths;
+    if (cover) {
+      const photo = photoButton(cover, item.title + ' 대표 사진');
+      article.prepend(photo.button);
+      void photo.load();
+    }
+    textSection('request', item.customer_request);
+    textSection('proposal', item.proposal);
+    textSection('process', item.process);
+    textSection('result', item.result);
+    const photos = page.querySelector('[data-photos]');
+    for (const [index, path] of rest.entries()) {
+      const photo = photoButton(path, item.title + ' 사진 ' + (index + 2));
+      photos.append(photo.button);
+      void photo.load();
+    }
+    if (rest.length) photos.closest('section').hidden = false;
+    const specifications = page.querySelector('[data-specs]');
+    if (item.specs.length) {
+      specifications.hidden = false;
+      for (const spec of item.specs) {
+        const row = make('tr');
+        const label = make('th', spec.name);
+        label.scope = 'row';
+        row.append(label, make('td', spec.description), make('td', spec.quantity));
+        specifications.querySelector('tbody').append(row);
+      }
+    }
+
+    const related = page.querySelector('[data-related]');
+    const product = approvedProductUrl(item.related_product_url);
+    if (product) {
+      related.href = product;
+      related.hidden = false;
+    }
+    const inquiry = page.querySelector('[data-inquiry]');
+    inquiry.href = phoneLink;
+    page.querySelector('[data-copy]').addEventListener('click', async () => {
+      const content = item.title + '\n' + new URL(caseUrl(item.id), location.origin).href;
+      const feedback = page.querySelector('[data-copy-feedback]');
+      const manual = page.querySelector('[data-copy-value]');
+      try {
+        await navigator.clipboard.writeText(content);
+        manual.hidden = true;
+        feedback.textContent = '사례 제목과 주소를 복사했습니다.';
+      } catch {
+        manual.value = content;
+        manual.hidden = false;
+        manual.select();
+        feedback.textContent = '선택된 내용을 복사해 주세요.';
+      }
+    });
+  }
+
+  photoDialog.querySelector('button').addEventListener('click', () => photoDialog.close());
+  void showCase();
+}

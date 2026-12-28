@@ -1,0 +1,293 @@
+import {
+  allowedImages, approvedProductUrl, caseTable, categories, isUuid, make,
+  maxFileBytes, maxPhotos, photoBucket, photoObjectUrl, statuses,
+} from './shared.js';
+
+const columns = 'id,status,title,category,region,work_date,summary,customer_request,proposal,specs,process,result,photo_paths,related_product_url,consent_confirmed,redaction_confirmed,updated_at';
+const fieldNames = ['title', 'category', 'region', 'work_date', 'summary', 'customer_request',
+  'proposal', 'process', 'result', 'related_product_url'];
+
+async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => canvas.toBlob((data) =>
+      data?.type === 'image/webp' ? resolve(data) : reject(new Error('사진을 변환하지 못했습니다.')),
+    'image/webp', 0.86));
+  } finally {
+    bitmap.close();
+  }
+}
+
+export async function mountEditor(client, panel) {
+  const editor = panel.querySelector('#case-editor');
+  const form = editor.elements;
+  const alerts = panel.querySelector('[data-errors]');
+  const errors = alerts.querySelector('ul');
+  const feedback = panel.querySelector('[data-feedback]');
+  const state = panel.querySelector('[data-state]');
+  const specs = panel.querySelector('[data-specs]');
+  const specTemplate = document.querySelector('#spec-row');
+  const photoList = panel.querySelector('[data-photo-list]');
+  const preview = document.querySelector('#staff-preview');
+  const selection = panel.querySelector('input[type="file"]');
+  const photoStatus = panel.querySelector('[data-photo-status]');
+  const photos = [];
+  const id = new URLSearchParams(location.search).get('id');
+  let current = null;
+  let saving = false;
+
+  function fail(messages) {
+    errors.replaceChildren(...messages.map((text) => make('li', text)));
+    alerts.hidden = false;
+    alerts.focus();
+  }
+
+  function addRow(spec = {}) {
+    const row = specTemplate.content.firstElementChild.cloneNode(true);
+    for (const input of row.querySelectorAll('input')) input.value = spec[input.name] || '';
+    specs.append(row);
+    return row;
+  }
+
+  function collectSpecs() {
+    return [...specs.children].map((row) => Object.fromEntries(
+      [...row.querySelectorAll('input')].map(({ name, value }) => [name, value.trim()])
+    )).filter((item) => Object.values(item).some(Boolean));
+  }
+
+  function setState() {
+    state.textContent = current ? statuses[current.status] : '작성 중';
+  }
+
+  function selectParams() {
+    const fields = Object.fromEntries(fieldNames.map((name) => [name, form.namedItem(name).value.trim()]));
+    return {
+      ...fields,
+      category: fields.category || null,
+      work_date: fields.work_date || null,
+      related_product_url: fields.related_product_url || null,
+      specs: collectSpecs(),
+      consent_confirmed: form.consent_confirmed.checked,
+      redaction_confirmed: form.redaction_confirmed.checked,
+    };
+  }
+
+  function validate(fields, status) {
+    const issues = [];
+    if (fields.related_product_url && !approvedProductUrl(fields.related_product_url)) {
+      issues.push('관련 상품 주소는 연결이 완료된 영남컴퓨터 쇼핑몰 주소를 입력해 주세요.');
+    }
+    if (status === 'published') {
+      if (!fields.title) issues.push('제목을 적어 주세요.');
+      if (!fields.category) issues.push('작업 유형을 선택해 주세요.');
+      if (!photos.length) issues.push('대표 사진을 선택해 주세요.');
+      if (!fields.process) issues.push('작업 과정에 작업 내용을 적어 주세요.');
+      if (!fields.consent_confirmed) issues.push('고객이 공개에 동의했는지 확인해 주세요.');
+      if (!fields.redaction_confirmed) issues.push('사진과 글에서 개인정보를 가렸는지 확인해 주세요.');
+    }
+    if (issues.length) fail(issues);
+    return !issues.length;
+  }
+
+  function refreshPhotos() {
+    photoStatus.textContent = photos.length ? photos.length + '장 · 첫 번째 사진이 대표 사진입니다.' : '선택한 사진이 없습니다.';
+    photoList.replaceChildren();
+    for (const [index, item] of photos.entries()) {
+      const row = make('li', '', 'photo-row');
+      const label = make('span', index === 0 ? '대표 사진' : '추가 사진 ' + index);
+      if (item.url) {
+        const image = make('img');
+        image.src = item.url;
+        image.alt = '';
+        row.append(image);
+      }
+      row.append(label);
+      const actions = make('div', '', 'photo-actions');
+      for (const action of [
+        ['위로', -1, index === 0], ['아래로', 1, index === photos.length - 1], ['빼기', 0, false],
+      ]) {
+        const [text, shift, disabled] = action;
+        const btn = make('button', text, 'btn secondary');
+        btn.type = 'button';
+        btn.disabled = disabled;
+        btn.setAttribute('aria-label', label.textContent + ' ' + text);
+        btn.addEventListener('click', () => {
+          if (shift) {
+            [photos[index], photos[index + shift]] = [photos[index + shift], photos[index]];
+          } else {
+            const [removed] = photos.splice(index, 1);
+            if (removed.url) URL.revokeObjectURL(removed.url);
+          }
+          refreshPhotos();
+          const target = photoList.children[Math.min(index + shift, photos.length - 1)];
+          (target?.querySelector('button:not(:disabled)') || selection).focus();
+        });
+        actions.append(btn);
+      }
+      row.append(actions);
+      photoList.append(row);
+    }
+  }
+
+  async function cleanup(paths) {
+    if (!paths.length) return true;
+    const { error } = await client.storage.from(photoBucket).remove(paths);
+    return !error;
+  }
+
+  async function save(status) {
+    if (saving) return;
+    const fields = selectParams();
+    if (!validate(fields, status)) return;
+    saving = true;
+    alerts.hidden = true;
+    const controls = [...editor.querySelectorAll('button,input,textarea,select')];
+    const availability = controls.map((control) => control.disabled);
+    for (const control of controls) control.disabled = true;
+    feedback.textContent = '저장 중입니다.';
+    const uploads = new Map();
+    try {
+      if (!current) {
+        const { data, error } = await client.from(caseTable)
+          .insert({ ...fields, status: 'draft' }).select(columns).single();
+        if (error) throw error;
+        current = data;
+        const url = new URL(location.href);
+        url.searchParams.set('id', current.id);
+        history.replaceState(null, '', url);
+        panel.querySelector('h1').textContent = '시공사례 수정';
+        setState();
+      }
+
+      for (const photo of photos.filter((item) => !item.path)) {
+        const path = current.id + '/' + crypto.randomUUID() + '.webp';
+        const data = await preparePhoto(photo.file);
+        const { error } = await client.storage.from(photoBucket).upload(path, data, {
+          contentType: 'image/webp', cacheControl: '0', upsert: false,
+        });
+        if (error) throw error;
+        uploads.set(photo, path);
+      }
+
+      const orderedPaths = photos.map((photo) => photo.path || uploads.get(photo));
+      const obsolete = current.photo_paths.filter((path) => !orderedPaths.includes(path));
+      const { data, error } = await client.from(caseTable)
+        .update({ ...fields, status, photo_paths: orderedPaths })
+        .eq('id', current.id).eq('updated_at', current.updated_at)
+        .select(columns).maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        feedback.textContent = '다른 화면에서 내용이 바뀌었거나 권한이 달라졌습니다. 작성 내용을 확인한 뒤 다시 열어 주세요.';
+        await cleanup([...uploads.values()]);
+        return;
+      }
+      for (const [photo, path] of uploads) { photo.path = path; photo.file = null; }
+      current = data;
+      setState();
+      const cleaned = await cleanup(obsolete);
+      feedback.textContent = statuses[status] + ' 상태로 저장했습니다.' +
+        (cleaned ? '' : ' 분리한 사진 일부를 저장소에서 정리하지 못했습니다.');
+    } catch {
+      await cleanup([...uploads.values()]).catch(() => {});
+      feedback.textContent = '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+    } finally {
+      controls.forEach((control, index) => { control.disabled = availability[index]; });
+      saving = false;
+    }
+  }
+
+  if (id) {
+    if (!isUuid(id)) {
+      fail(['사례 주소를 확인해 주세요.']);
+      return;
+    }
+    const { data, error } = await client.from(caseTable).select(columns).eq('id', id).maybeSingle();
+    if (error || !data) {
+      fail(['시공사례를 열지 못했습니다. 목록으로 돌아가 주세요.']);
+      return;
+    }
+    current = data;
+    panel.querySelector('h1').textContent = '시공사례 수정';
+    for (const name of fieldNames) form.namedItem(name).value = data[name] || '';
+    form.consent_confirmed.checked = data.consent_confirmed;
+    form.redaction_confirmed.checked = data.redaction_confirmed;
+    for (const spec of data.specs) addRow(spec);
+    const saved = data.photo_paths.map((path) => ({ path, url: '' }));
+    photos.push(...saved);
+    void Promise.all(saved.map(async (item) => {
+      const url = await photoObjectUrl(client, item.path).catch(() => '');
+      if (!photos.includes(item)) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      item.url = url;
+      if (!saving) refreshPhotos();
+    }));
+  }
+  if (!specs.children.length) addRow();
+  unsetBusy();
+
+  function unsetBusy() {
+    setState();
+    refreshPhotos();
+    editor.hidden = false;
+  }
+
+  panel.querySelector('[data-add-spec]').addEventListener('click', () => {
+    if (specs.children.length >= 20) {
+      feedback.textContent = '납품 사양은 최대 20줄까지 등록할 수 있습니다.';
+      return;
+    }
+    addRow().querySelector('input').focus();
+  });
+  specs.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-remove-spec]');
+    if (remove) remove.closest('.spec-line').remove();
+  });
+  selection.addEventListener('change', () => {
+    const selected = [...selection.files];
+    if (selected.length + photos.length > maxPhotos) {
+      fail(['사진은 대표 사진을 포함해 최대 10장까지 등록할 수 있습니다.']);
+    } else if (selected.some((file) => !allowedImages.includes(file.type) || file.size > maxFileBytes)) {
+      fail(['5MB 이하 JPG, PNG 또는 WebP 사진을 선택해 주세요.']);
+    } else {
+      alerts.hidden = true;
+      photos.push(...selected.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
+      refreshPhotos();
+    }
+    selection.value = '';
+  });
+  editor.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!editor.reportValidity()) return;
+    void save(event.submitter?.value || 'draft');
+  });
+
+  panel.querySelector('[data-preview]').addEventListener('click', () => {
+    const fields = selectParams();
+    preview.querySelector('h3').textContent = fields.title || '제목 없음';
+    const values = [
+      ['유형', categories[fields.category]], ['지역', fields.region], ['작업일', fields.work_date],
+      ['한 줄 요약', fields.summary], ['고객 요청', fields.customer_request], ['제안 이유', fields.proposal],
+      ['납품 사양과 수량', fields.specs.map((row) => [row.name, row.description, row.quantity].filter(Boolean).join(' / ')).join('\n')],
+      ['작업 과정', fields.process], ['설치 결과', fields.result],
+      ['관련 상품 주소', fields.related_product_url],
+    ];
+    preview.querySelector('dl').replaceChildren(...values.flatMap(([key, value]) =>
+      value ? [make('dt', key), make('dd', value)] : []));
+    const gallery = preview.querySelector('[data-preview-photos]');
+    gallery.replaceChildren(...photos.filter((item) => item.url).map((item) => {
+      const img = make('img');
+      img.src = item.url;
+      img.alt = '시공사례 사진';
+      return img;
+    }));
+    preview.showModal();
+  });
+  preview.querySelector('button').addEventListener('click', () => preview.close());
+}

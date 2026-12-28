@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>시공사례 등록·수정 | 영남컴퓨터</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="/assets/fonts/noto-sans-kr.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/case-layout.css">
+  <script type="module" src="/assets/staff-cases.js"></script>
+</head>
+<body class="staff-page">
+<header class="staff-header"><div class="wrap row"><img class="logo" src="/assets/logo.webp" alt="영남컴퓨터"><button type="button" class="btn secondary" data-signout hidden>로그아웃</button></div></header>
+<main class="story-wrap staff-layout" data-staff-view="editor">
+  <form class="staff-box staff-login" id="staff-login">
+    <h1>시공사례 직원 로그인</h1>
+    <label class="staff-field"><span>이메일</span><input type="email" name="email" autocomplete="username" required></label>
+    <label class="staff-field"><span>비밀번호</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit" disabled>로그인</button>
+    <p class="case-meta" role="status"></p>
+  </form>
+  <div data-staff-panel hidden>
+    <a class="case-link" href="/staff/cases">← 사례 목록으로</a>
+    <div class="staff-heading"><h1>새 시공사례 등록</h1><span class="case-state" data-state>작성 중</span></div>
+    <div class="case-notice soft staff-errors" data-errors role="alert" tabindex="-1" hidden>
+      <strong>입력 내용을 확인해 주세요.</strong><ul></ul>
+    </div>
+    <form id="case-editor" hidden>
+      <section class="staff-box">
+        <h2>기본 정보</h2>
+        <div class="staff-fields">
+          <label class="staff-field wide"><span>제목 <small>공개 필수</small></span><input name="title" maxlength="100"></label>
+          <label class="staff-field"><span>유형 <small>공개 필수</small></span><select name="category"><option value="">선택해 주세요</option><option value="assembly">조립PC 출고</option><option value="office">사무실</option><option value="academy">학원</option><option value="store">매장 설치</option></select></label>
+          <label class="staff-field"><span>시·구 단위 지역</span><input name="region" maxlength="60"></label>
+          <label class="staff-field"><span>작업일</span><input name="work_date" type="date"></label>
+          <label class="staff-field"><span>한 줄 요약</span><input name="summary" maxlength="120"></label>
+        </div>
+      </section>
+      <section class="staff-box">
+        <h2>작업 내용</h2>
+        <div class="staff-fields">
+          <label class="staff-field"><span>고객 요청</span><textarea name="customer_request" rows="3" maxlength="3000"></textarea></label>
+          <label class="staff-field"><span>제안 이유</span><textarea name="proposal" rows="3" maxlength="3000"></textarea></label>
+          <div class="staff-field wide">
+            <strong id="spec-label">납품 사양과 수량</strong>
+            <div data-specs role="group" aria-labelledby="spec-label"></div>
+            <div><button type="button" class="btn secondary" data-add-spec>사양 행 추가</button></div>
+          </div>
+          <label class="staff-field wide"><span>작업 과정 <small>공개 필수</small></span><textarea name="process" rows="3" maxlength="5000"></textarea></label>
+          <label class="staff-field wide"><span>설치 결과</span><textarea name="result" rows="3" maxlength="3000"></textarea></label>
+          <label class="staff-field wide"><span>관련 상품 주소</span><input name="related_product_url" type="url" maxlength="2048" placeholder="https://"></label>
+        </div>
+      </section>
+      <section class="staff-box">
+        <h2>사진</h2>
+        <label class="staff-field"><span>대표·추가 사진 <small>대표 사진 공개 필수</small></span><input type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+        <p class="case-meta" data-photo-status role="status"></p>
+        <ul class="photo-list" data-photo-list></ul>
+      </section>
+      <fieldset class="staff-box consent">
+        <legend>공개 전 확인</legend>
+        <label><input type="checkbox" name="consent_confirmed"><span>고객이 공개에 동의함</span></label>
+        <label><input type="checkbox" name="redaction_confirmed"><span>얼굴·연락처·주소·화면 정보·고객 이름을 가림</span></label>
+      </fieldset>
+      <div class="staff-actions">
+        <button class="btn secondary" type="submit" value="draft">임시저장</button>
+        <button class="btn secondary" type="button" data-preview>미리보기</button>
+        <button class="btn" type="submit" value="published">공개</button>
+        <button class="btn secondary" type="submit" value="private">비공개로 전환</button>
+      </div>
+      <p class="staff-status" data-feedback role="status"></p>
+    </form>
+  </div>
+  <template id="spec-row">
+    <div class="spec-line">
+      <label class="staff-field"><span>구분</span><input name="name" maxlength="60"></label>
+      <label class="staff-field"><span>납품 사양</span><input name="description" maxlength="300"></label>
+      <label class="staff-field"><span>수량</span><input name="quantity" maxlength="40"></label>
+      <button type="button" class="btn secondary" data-remove-spec>삭제</button>
+    </div>
+  </template>
+  <dialog id="staff-preview" class="staff-preview" aria-labelledby="staff-preview-title">
+    <div class="row"><h2 id="staff-preview-title">공개 화면 미리보기</h2><button type="button" aria-label="닫기">×</button></div>
+    <h3></h3><dl></dl><div data-preview-photos class="process-grid"></div>
+  </dialog>
+</main>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>시공사례 관리 | 영남컴퓨터</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="/assets/fonts/noto-sans-kr.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/case-layout.css">
+  <script type="module" src="/assets/staff-cases.js"></script>
+</head>
+<body class="staff-page">
+<header class="staff-header"><div class="wrap row"><img class="logo" src="/assets/logo.webp" alt="영남컴퓨터"><button type="button" class="btn secondary" data-signout hidden>로그아웃</button></div></header>
+<main class="wrap staff-layout" data-staff-view="list">
+  <form class="staff-box staff-login" id="staff-login">
+    <h1>시공사례 직원 로그인</h1>
+    <label class="staff-field"><span>이메일</span><input type="email" name="email" autocomplete="username" required></label>
+    <label class="staff-field"><span>비밀번호</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit" disabled>로그인</button>
+    <p class="case-meta" role="status"></p>
+  </form>
+  <section data-staff-panel hidden>
+    <div class="staff-heading"><h1>시공사례 관리</h1><a href="/staff/cases/edit" class="btn">새 사례 등록</a></div>
+    <div class="case-toolbar">
+      <div class="case-filters" role="group" aria-label="상태별 보기">
+        <button type="button" data-filter="" aria-pressed="true">전체</button>
+        <button type="button" data-filter="draft" aria-pressed="false">임시저장</button>
+        <button type="button" data-filter="published" aria-pressed="false">공개</button>
+        <button type="button" data-filter="private" aria-pressed="false">비공개</button>
+      </div>
+      <form class="case-search" role="search"><input type="search" name="title" aria-label="제목 검색" placeholder="제목 검색" maxlength="100"><button class="btn secondary" type="submit">검색</button></form>
+    </div>
+    <div class="case-table-wrap">
+      <table class="case-table staff-table" aria-label="시공사례 목록">
+        <thead><tr><th scope="col">제목</th><th scope="col">유형</th><th scope="col">지역</th><th scope="col">작업일</th><th scope="col">상태</th><th scope="col">수정</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="staff-status" data-status role="status"></p>
+    </div>
+    <button class="btn secondary case-more" type="button" data-more hidden>더 보기</button>
+  </section>
+</main>
+</body>
+</html>

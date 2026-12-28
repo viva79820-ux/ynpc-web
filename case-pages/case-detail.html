@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>시공사례 상세 | 영남컴퓨터</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="/assets/fonts/noto-sans-kr.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/case-layout.css">
+  <script type="module" src="/assets/cases.js"></script>
+</head>
+<body class="case-page">
+<!-- site-header -->
+<main data-case-view="detail">
+  <div class="case-banner soft">
+    <div class="story-wrap">
+      <p class="crumb"><a href="/">홈</a><span aria-hidden="true">›</span><a href="/cases">시공사례</a></p>
+      <h1>시공사례 상세</h1>
+      <p class="case-meta" data-meta></p>
+    </div>
+  </div>
+  <div class="story-wrap story-content">
+    <p class="case-notice" data-status role="status">시공사례를 불러오는 중입니다.</p>
+    <div class="case-notice soft" data-empty hidden>
+      <strong>열 수 있는 시공사례가 없습니다.</strong>
+      <p>시공사례 목록에서 다른 글을 확인해 주세요.</p>
+      <a class="btn secondary" href="/cases">시공사례 목록</a>
+    </div>
+    <article hidden>
+      <section class="story-section" data-request hidden><h2>고객 요청</h2><p></p></section>
+      <section class="story-section" data-proposal hidden><h2>제안 이유</h2><p></p></section>
+      <section class="story-section" data-specs hidden>
+        <h2 id="spec-title">납품 사양과 수량</h2>
+        <div class="case-table-wrap">
+          <table class="case-table" aria-labelledby="spec-title">
+            <thead><tr><th scope="col">구분</th><th scope="col">납품 사양</th><th scope="col">수량</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="story-section" data-process hidden><h2>작업 과정</h2><p></p></section>
+      <section class="story-section" hidden><h2>작업 사진</h2><div class="process-grid" data-photos></div></section>
+      <section class="story-section" data-result hidden><h2>설치 결과</h2><p></p></section>
+      <div class="story-actions">
+        <a class="btn secondary" data-related hidden>구성 상품 보기</a>
+        <a class="btn" href="tel:01047882336" data-inquiry>같은 구성 문의</a>
+        <button class="btn secondary" type="button" data-copy>사례 제목과 주소 복사</button>
+      </div>
+      <p class="case-meta" data-copy-feedback role="status"></p>
+      <textarea class="copy-value" data-copy-value aria-label="복사할 사례 제목과 주소" rows="2" readonly hidden></textarea>
+      <a class="case-link" href="/cases">← 시공사례 목록으로</a>
+    </article>
+    <dialog class="case-photo-dialog" aria-labelledby="photo-view-title">
+      <div class="row"><h2 id="photo-view-title">사진 확대</h2><button type="button" aria-label="닫기">×</button></div>
+      <img alt="">
+    </dialog>
+  </div>
+</main>
+<!-- site-footer -->
+<!-- phone-dialog -->
+</body>
+</html>

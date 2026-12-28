@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>시공사례 | 영남컴퓨터</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="/assets/fonts/noto-sans-kr.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/case-layout.css">
+  <script type="module" src="/assets/cases.js"></script>
+</head>
+<body class="case-page">
+<!-- site-header -->
+<main data-case-view="list">
+  <div class="case-banner soft">
+    <div class="wrap"><p class="crumb"><a href="/">홈</a><span aria-hidden="true">›</span>시공사례</p><h1>시공사례</h1></div>
+  </div>
+  <div class="wrap case-catalog">
+    <div class="case-toolbar">
+      <div class="case-filters" role="group" aria-label="시공사례 유형">
+        <button type="button" data-filter="" aria-pressed="true">전체</button>
+        <button type="button" data-filter="assembly" aria-pressed="false">조립PC 출고</button>
+        <button type="button" data-filter="office" aria-pressed="false">사무실</button>
+        <button type="button" data-filter="academy" aria-pressed="false">학원</button>
+        <button type="button" data-filter="store" aria-pressed="false">매장 설치</button>
+      </div>
+      <form class="case-search" role="search">
+        <input type="search" name="title" aria-label="사례 제목 검색" placeholder="사례 제목 검색" maxlength="100">
+        <button type="submit" class="btn secondary">검색</button>
+      </form>
+    </div>
+    <p class="case-notice" data-status role="status">시공사례를 불러오는 중입니다.</p>
+    <div class="case-grid" data-results></div>
+    <div class="case-notice soft" data-empty hidden>
+      <strong>표시할 시공사례가 없습니다.</strong>
+      <p>설치할 장비와 현장 정보를 알려주시면 전화로 안내해 드립니다.</p>
+      <a class="btn" href="tel:01047882336">전화 상담</a>
+    </div>
+    <button class="btn secondary case-more" type="button" data-more hidden>더 보기</button>
+  </div>
+</main>
+<!-- site-footer -->
+<!-- phone-dialog -->
+</body>
+</html>
