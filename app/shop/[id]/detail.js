@@ -20,6 +20,15 @@ function ConsultLink({ className }) {
 }
 
 function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
+  if (!product.options.length) {
+    return (
+      <div className={styles.opt}>
+        <p className={styles.lab}>옵션</p>
+        <p className={styles.empty}>옵션 정보가 없습니다.</p>
+      </div>
+    );
+  }
+
   const option = product.options.find((item) => item.id === optionId);
   const extra = option ? option.extra : 0;
   const line = sampleTotal(product.price, extra, qty, optionId);
@@ -33,6 +42,7 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
         id={selectId}
         value={optionId}
         onChange={(event) => onOption(event.target.value)}
+        disabled={product.soldOut}
       >
         <option value="">옵션을 선택해 주세요</option>
         {product.options.map((item) => (
@@ -72,12 +82,15 @@ export default function ShopDetail({ product, photoSrc }) {
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
   const [open, setOpen] = useState(false);
+  const hasPhoto = Boolean(product.hasPhoto && photoSrc);
+  const hasOptions = product.options.length > 0;
+  const hasSpecs = product.specs.length > 0;
 
   const option = product.options.find((item) => item.id === optionId);
-  const total = useMemo(
-    () => sampleTotal(product.price, option ? option.extra : 0, qty, optionId),
-    [product.price, option, qty, optionId],
-  );
+  const total = useMemo(() => {
+    if (!hasOptions) return product.price;
+    return sampleTotal(product.price, option ? option.extra : 0, qty, optionId);
+  }, [hasOptions, product.price, option, qty, optionId]);
 
   function changeOption(next) {
     setOptionId(next);
@@ -97,29 +110,34 @@ export default function ShopDetail({ product, photoSrc }) {
         <div className={styles.top}>
           <div>
             <div className={styles.mainPic}>
-              {photo === 'front' ? (
+              {hasPhoto && photo === 'front' ? (
                 <img src={photoSrc} alt={product.photoAlt} />
-              ) : (
+              ) : hasPhoto ? (
                 <div className={styles.ph}>{photo === 'side' ? '본체 옆면 사진 자리' : '후면 단자 사진 자리'}</div>
+              ) : (
+                <div className={styles.ph}>상품 사진 없음</div>
               )}
             </div>
-            <div className={styles.th} role="group" aria-label="상품 사진 선택">
-              {PHOTOS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={photo === item.id}
-                  aria-label={item.label}
-                  onClick={() => setPhoto(item.id)}
-                >
-                  {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
-                </button>
-              ))}
-            </div>
+            {hasPhoto ? (
+              <div className={styles.th} role="group" aria-label="상품 사진 선택">
+                {PHOTOS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={photo === item.id}
+                    aria-label={item.label}
+                    onClick={() => setPhoto(item.id)}
+                  >
+                    {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <p className={styles.note}>{product.photoNote}</p>
           </div>
           <div className={styles.info}>
             <span className={styles.cat}>{product.category}</span>
+            {product.soldOut ? <span className={styles.sold}>품절</span> : null}
             <h1>{product.name}</h1>
             <p className={styles.price}>
               {product.price.toLocaleString('ko-KR')}
@@ -166,21 +184,25 @@ export default function ShopDetail({ product, photoSrc }) {
               <div className={open ? styles.foldOpen : styles.fold}>
                 <div className={styles.dHead}>
                   <h3>{product.detailTitle}</h3>
-                  <p>{product.detailLead}</p>
+                  {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
-                <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
-                <p className={styles.band}>{product.detailBand}</p>
+                {hasPhoto ? <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} /> : null}
+                {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
                 <h2>본체 사양</h2>
-                <table className={styles.spec}>
-                  <tbody>
-                    {product.specs.map(([label, value]) => (
-                      <tr key={label}>
-                        <th>{label}</th>
-                        <td>{value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {hasSpecs ? (
+                  <table className={styles.spec}>
+                    <tbody>
+                      {product.specs.map(([label, value]) => (
+                        <tr key={label}>
+                          <th>{label}</th>
+                          <td>{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.empty}>사양 정보가 없습니다.</p>
+                )}
               </div>
               <button
                 className={styles.expand}
@@ -241,7 +263,7 @@ export default function ShopDetail({ product, photoSrc }) {
       <div className={styles.bar}>
         <div>
           <small>판매가</small>
-          <b>{formatWon(optionId ? total : product.price)}</b>
+          <b>{formatWon(hasOptions && !optionId ? product.price : total)}</b>
         </div>
         <ConsultLink className={styles.consult} />
       </div>

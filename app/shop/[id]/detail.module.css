@@ -103,6 +103,19 @@
   font-size: 15px;
 }
 
+.sold {
+  display: inline-block;
+  margin-left: 8px;
+  color: #c9302c;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.empty {
+  color: #51647c;
+  font-size: 15px;
+}
+
 .info h1 {
   font-size: 26px;
   line-height: 1.4;
