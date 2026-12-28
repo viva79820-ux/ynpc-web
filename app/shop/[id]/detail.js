@@ -1,0 +1,250 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import styles from './detail.module.css';
+import { formatWon, sampleTotal } from './sample';
+
+const TEL = 'tel:01047882336';
+const PHOTOS = [
+  { id: 'front', label: '대표 사진' },
+  { id: 'side', label: '측면 사진' },
+  { id: 'back', label: '후면 사진' },
+];
+
+function ConsultLink({ className }) {
+  return (
+    <a className={className} href={TEL}>
+      구매 상담
+    </a>
+  );
+}
+
+function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
+  const option = product.options.find((item) => item.id === optionId);
+  const extra = option ? option.extra : 0;
+  const line = sampleTotal(product.price, extra, qty, optionId);
+
+  return (
+    <div className={styles.opt}>
+      <label className={styles.lab} htmlFor={selectId}>
+        옵션 선택 <i>필수</i>
+      </label>
+      <select
+        id={selectId}
+        value={optionId}
+        onChange={(event) => onOption(event.target.value)}
+      >
+        <option value="">옵션을 선택해 주세요</option>
+        {product.options.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+      {option ? (
+        <div className={styles.pick}>
+          <div className={styles.pickTop}>
+            <span>{option.label}</span>
+            <button type="button" onClick={() => onOption('')}>
+              삭제
+            </button>
+          </div>
+          <div className={styles.pickQty}>
+            <div className={styles.step}>
+              <button type="button" aria-label="수량 줄이기" onClick={() => onQty(qty - 1)}>
+                −
+              </button>
+              <output>{qty}</output>
+              <button type="button" aria-label="수량 늘리기" onClick={() => onQty(qty + 1)}>
+                +
+              </button>
+            </div>
+            <b>{formatWon(line)}</b>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function ShopDetail({ product, photoSrc }) {
+  const [photo, setPhoto] = useState('front');
+  const [optionId, setOptionId] = useState('');
+  const [qty, setQty] = useState(1);
+  const [open, setOpen] = useState(false);
+
+  const option = product.options.find((item) => item.id === optionId);
+  const total = useMemo(
+    () => sampleTotal(product.price, option ? option.extra : 0, qty, optionId),
+    [product.price, option, qty, optionId],
+  );
+
+  function changeOption(next) {
+    setOptionId(next);
+    setQty(1);
+  }
+
+  function changeQty(next) {
+    setQty(Math.max(1, next));
+  }
+
+  return (
+    <>
+      <main className={styles.page}>
+        <p className={styles.crumb}>
+          <a href="/">홈</a> › <a href="/shop">쇼핑</a> › {product.category}
+        </p>
+        <div className={styles.top}>
+          <div>
+            <div className={styles.mainPic}>
+              {photo === 'front' ? (
+                <img src={photoSrc} alt={product.photoAlt} />
+              ) : (
+                <div className={styles.ph}>{photo === 'side' ? '본체 옆면 사진 자리' : '후면 단자 사진 자리'}</div>
+              )}
+            </div>
+            <div className={styles.th} role="group" aria-label="상품 사진 선택">
+              {PHOTOS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={photo === item.id}
+                  aria-label={item.label}
+                  onClick={() => setPhoto(item.id)}
+                >
+                  {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
+                </button>
+              ))}
+            </div>
+            <p className={styles.note}>{product.photoNote}</p>
+          </div>
+          <div className={styles.info}>
+            <span className={styles.cat}>{product.category}</span>
+            <h1>{product.name}</h1>
+            <p className={styles.price}>
+              {product.price.toLocaleString('ko-KR')}
+              <small>원</small>
+            </p>
+            <dl className={styles.rows}>
+              <dt>배송비</dt>
+              <dd>
+                <b>{product.shippingFee}</b>
+              </dd>
+              <dt>배송 방법</dt>
+              <dd>{product.shippingMethod}</dd>
+              <dt>판매자</dt>
+              <dd>{product.seller}</dd>
+              <dt>A/S</dt>
+              <dd>{product.asPhone}</dd>
+            </dl>
+            <OptionBox
+              product={product}
+              optionId={optionId}
+              qty={qty}
+              onOption={changeOption}
+              onQty={changeQty}
+              selectId="shop-option"
+            />
+            <div className={styles.total}>
+              <span>총 상품 금액</span>
+              <b>{formatWon(total)}</b>
+            </div>
+            <div className={styles.buy}>
+              <ConsultLink className={styles.consult} />
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.body}>
+          <div>
+            <div className={styles.tabs}>
+              <a href="#s1">상세정보</a>
+              <a href="#s2">상품정보 고시</a>
+              <a href="#s3">배송·교환·반품</a>
+            </div>
+            <section className={styles.sec} id="s1">
+              <div className={open ? styles.foldOpen : styles.fold}>
+                <div className={styles.dHead}>
+                  <h3>{product.detailTitle}</h3>
+                  <p>{product.detailLead}</p>
+                </div>
+                <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
+                <p className={styles.band}>{product.detailBand}</p>
+                <h2>본체 사양</h2>
+                <table className={styles.spec}>
+                  <tbody>
+                    {product.specs.map(([label, value]) => (
+                      <tr key={label}>
+                        <th>{label}</th>
+                        <td>{value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <button
+                className={styles.expand}
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((value) => !value)}
+              >
+                {open ? '상세정보 접기' : '상세정보 펼쳐보기'}
+              </button>
+            </section>
+            <section className={styles.sec} id="s2">
+              <h2>상품정보제공고시</h2>
+              <table className={styles.specSmall}>
+                <tbody>
+                  {product.notice.map(([label, value]) => (
+                    <tr key={label}>
+                      <th>{label}</th>
+                      <td>{value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+            <section className={styles.sec} id="s3">
+              <h2>배송·교환·반품·A/S</h2>
+              <table className={styles.specSmall}>
+                <tbody>
+                  {product.policy.map(([label, value]) => (
+                    <tr key={label}>
+                      <th>{label}</th>
+                      <td>{value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+          <aside className={styles.side} aria-label="구매 상담">
+            <p className={styles.sideName}>{product.shortName}</p>
+            <OptionBox
+              product={product}
+              optionId={optionId}
+              qty={qty}
+              onOption={changeOption}
+              onQty={changeQty}
+              selectId="shop-option-side"
+            />
+            <div className={styles.total}>
+              <span>총 금액</span>
+              <b>{formatWon(total)}</b>
+            </div>
+            <div className={styles.buy}>
+              <ConsultLink className={styles.consult} />
+            </div>
+          </aside>
+        </div>
+      </main>
+      <div className={styles.bar}>
+        <div>
+          <small>판매가</small>
+          <b>{formatWon(optionId ? total : product.price)}</b>
+        </div>
+        <ConsultLink className={styles.consult} />
+      </div>
+    </>
+  );
+}
