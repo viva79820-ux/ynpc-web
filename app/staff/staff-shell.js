@@ -18,7 +18,7 @@ const NAV = [
   },
   {
     group: '설정',
-    items: [{ href: '/staff/sales-settings', id: 'sales', label: '판매 기준', preparing: true }],
+    items: [{ href: '/staff/sales-settings', id: 'sales', label: '판매 기준' }],
   },
   { href: '/shop', id: 'shop', label: '쇼핑' },
 ];

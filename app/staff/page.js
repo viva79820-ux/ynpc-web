@@ -35,9 +35,8 @@ const LINKS = [
   {
     href: '/staff/sales-settings',
     title: '판매 기준',
-    text: '판매 기준 화면은 아직 연결되지 않았습니다.',
-    action: '준비 중 안내 보기',
-    preparing: true,
+    text: '기본 배송비, 배송 방법, 반품·교환비, A/S 안내를 입력하는 초안 화면입니다.',
+    action: '판매 기준 열기',
   },
 ];
 
