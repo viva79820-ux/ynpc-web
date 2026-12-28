@@ -107,7 +107,8 @@
 
 @media (max-width:850px) {
   #site-menu { gap:0; max-height:calc(100dvh - 65px); overflow:auto; }
-  #site-menu a { display:flex; align-items:center; min-height:44px; }
+  #site-menu a, #site-menu .sub-toggle { display:flex; align-items:center; min-height:44px; }
+  #site-menu .sub a { min-height:40px; }
   .case-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
   .staff-table, .staff-table tbody { display:block; }
   .staff-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap; }
