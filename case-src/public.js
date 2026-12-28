@@ -5,13 +5,66 @@ import {
 
 const navigation = document.querySelector('#site-menu');
 const menu = document.querySelector('.menu');
+function closeSubs(except) {
+  navigation.querySelectorAll('.has-sub').forEach((group) => {
+    if (group === except) return;
+    group.classList.remove('open');
+    group.querySelector('.sub-toggle')?.setAttribute('aria-expanded', 'false');
+  });
+}
+function setSub(group, open) {
+  group.classList.toggle('open', open);
+  group.querySelector('.sub-toggle').setAttribute('aria-expanded', String(open));
+}
 function toggleMenu(open) {
   navigation.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
   menu.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  if (!open) closeSubs();
 }
 menu.addEventListener('click', () => toggleMenu(!navigation.classList.contains('open')));
-navigation.addEventListener('click', () => toggleMenu(false));
+navigation.addEventListener('click', (event) => {
+  const toggle = event.target.closest('.sub-toggle');
+  if (toggle) {
+    const group = toggle.closest('.has-sub');
+    const open = !group.classList.contains('open');
+    closeSubs(group);
+    setSub(group, open);
+    return;
+  }
+  if (event.target.closest('a')) toggleMenu(false);
+});
+let hideTimer;
+navigation.querySelectorAll('.has-sub').forEach((group) => {
+  group.addEventListener('pointerenter', () => {
+    if (!matchMedia('(min-width:851px) and (hover: hover) and (pointer: fine)').matches) return;
+    clearTimeout(hideTimer);
+    closeSubs(group);
+    setSub(group, true);
+  });
+  group.addEventListener('pointerleave', () => {
+    if (!matchMedia('(min-width:851px) and (hover: hover) and (pointer: fine)').matches) return;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => setSub(group, false), 180);
+  });
+});
+navigation.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const group = event.target.closest('.has-sub');
+  if (group?.classList.contains('open')) {
+    setSub(group, false);
+    group.querySelector('.sub-toggle').focus();
+    event.preventDefault();
+    return;
+  }
+  if (navigation.classList.contains('open')) {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest('.has-sub')) closeSubs();
+});
 bindPhoneDialog();
 
 const page = document.querySelector('[data-case-view]');
