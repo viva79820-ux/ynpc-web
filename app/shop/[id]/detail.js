@@ -87,10 +87,12 @@ export default function ShopDetail({ product, photoSrc }) {
   const hasSpecs = product.specs.length > 0;
 
   const option = product.options.find((item) => item.id === optionId);
+  const needOption = hasOptions && !optionId && !product.soldOut;
   const total = useMemo(() => {
     if (!hasOptions) return product.price;
     return sampleTotal(product.price, option ? option.extra : 0, qty, optionId);
   }, [hasOptions, product.price, option, qty, optionId]);
+  const totalText = needOption ? '옵션을 선택해 주세요' : formatWon(total);
 
   function changeOption(next) {
     setOptionId(next);
@@ -165,7 +167,7 @@ export default function ShopDetail({ product, photoSrc }) {
             />
             <div className={styles.total}>
               <span>총 상품 금액</span>
-              <b>{formatWon(total)}</b>
+              <b>{totalText}</b>
             </div>
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
@@ -252,7 +254,7 @@ export default function ShopDetail({ product, photoSrc }) {
             />
             <div className={styles.total}>
               <span>총 금액</span>
-              <b>{formatWon(total)}</b>
+              <b>{totalText}</b>
             </div>
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
