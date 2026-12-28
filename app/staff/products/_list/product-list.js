@@ -4,13 +4,36 @@ import { useMemo, useState } from 'react';
 import { CATEGORIES, SAMPLE_PRODUCTS, productMatches } from '../../../shop/_grid/products';
 import styles from './list.module.css';
 
+const STOCK_FILTERS = [
+  { id: 'all', label: '전체' },
+  { id: 'available', label: '재고 있음' },
+  { id: 'sold-out', label: '품절' },
+  { id: 'inquiry', label: '재고 문의' },
+];
+
+function stockLabel(product) {
+  return product.soldOut ? '품절' : product.stock;
+}
+
+function stockMatches(product, stock) {
+  if (stock === 'all') return true;
+  const label = stockLabel(product);
+  if (stock === 'available') return label === '재고 있음';
+  if (stock === 'sold-out') return label === '품절';
+  return label === '재고 문의';
+}
+
 export default function ProductList() {
   const [category, setCategory] = useState('all');
+  const [stock, setStock] = useState('all');
   const [query, setQuery] = useState('');
 
   const visible = useMemo(
-    () => SAMPLE_PRODUCTS.filter((product) => productMatches(product, category, query)),
-    [category, query],
+    () =>
+      SAMPLE_PRODUCTS.filter(
+        (product) => productMatches(product, category, query) && stockMatches(product, stock),
+      ),
+    [category, query, stock],
   );
 
   return (
@@ -30,6 +53,19 @@ export default function ProductList() {
               type="button"
               aria-pressed={category === item.id}
               onClick={() => setCategory(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className={styles.filters} role="group" aria-label="재고 상태">
+          {STOCK_FILTERS.map((item) => (
+            <button
+              key={item.id}
+              className={styles.filter}
+              type="button"
+              aria-pressed={stock === item.id}
+              onClick={() => setStock(item.id)}
             >
               {item.label}
             </button>
