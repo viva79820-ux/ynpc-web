@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import whitePcPhoto from '../[id]/white-pc.webp';
 import { CATEGORIES, SAMPLE_PRODUCTS, productMatches } from './products';
 
 const SECTIONS = [
@@ -10,9 +11,17 @@ const SECTIONS = [
 ];
 
 function ProductCard({ product }) {
+  const showWhitePcPhoto = product.key === 'white-gaming';
   return (
     <article className="product-card">
-      <span className="card-photo">{product.photo}</span>
+      {showWhitePcPhoto ? (
+        <span className="card-photo has-image">
+          <img src={whitePcPhoto.src} alt={product.photo} />
+          <span className="card-photo-note">AI 예상 이미지</span>
+        </span>
+      ) : (
+        <span className="card-photo">{product.photo}</span>
+      )}
       <div className="card-body">
         <div className="product-tags">
           <span className="card-type">{product.categoryLabel}</span>
