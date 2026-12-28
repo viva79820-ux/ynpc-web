@@ -40,7 +40,7 @@ export default function SalesSettingsForm() {
     setMenuOpen(false);
   }
 
-  function onMenuLink(event) {
+  function onSamePageMenu(event) {
     event.preventDefault();
     closeMenu();
   }
@@ -76,26 +76,35 @@ export default function SalesSettingsForm() {
           <span className={styles.brand}>영남컴퓨터</span>
           <p className={styles.brandSub}>판매관리 · 초안</p>
           <nav aria-label="판매관리 메뉴">
+            <a className={styles.navItem} href="/staff">
+              판매관리 홈
+            </a>
             <h2>상품</h2>
-            <a className={styles.navItem} href="/staff/sales-settings" onClick={onMenuLink}>
+            <a className={styles.navItem} href="/staff/products">
               상품 목록
             </a>
-            <a className={styles.navItem} href="/staff/sales-settings" onClick={onMenuLink}>
+            <a className={styles.navItem} href="/staff/products/new">
               상품 등록
             </a>
             <h2>판매</h2>
-            <a className={styles.navItem} href="/staff/sales-settings" onClick={onMenuLink}>
+            <button type="button" className={styles.navItem} onClick={closeMenu}>
               주문·배송
-            </a>
-            <a className={styles.navItem} href="/staff/sales-settings" onClick={onMenuLink}>
+              <span className={styles.soon}>준비 중</span>
+            </button>
+            <button type="button" className={styles.navItem} onClick={closeMenu}>
               취소·반품·교환
+              <span className={styles.soon}>준비 중</span>
+            </button>
+            <h2>홈페이지</h2>
+            <a className={styles.navItem} href="/staff/cases">
+              시공사례 관리
             </a>
             <h2>설정</h2>
             <a
               className={styles.navCurrent}
               href="/staff/sales-settings"
               aria-current="page"
-              onClick={onMenuLink}
+              onClick={onSamePageMenu}
             >
               판매 기준
             </a>

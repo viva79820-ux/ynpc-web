@@ -110,10 +110,14 @@
 .navCurrent {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
   padding: 9px 12px;
   border-radius: 8px;
   font-weight: 600;
   color: #dbe6f5;
+  text-align: left;
 }
 
 .sb .navCurrent {
@@ -124,6 +128,13 @@
 .sb .navItem {
   color: #dbe6f5;
   opacity: 0.72;
+}
+
+.soon {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9db2d0;
+  white-space: nowrap;
 }
 
 .tb {
