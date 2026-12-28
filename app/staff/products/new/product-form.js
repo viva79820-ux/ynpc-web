@@ -82,6 +82,8 @@ export default function ProductForm() {
   const [kc, setKc] = useState('');
   const [kcOrg, setKcOrg] = useState('');
   const [kcNo, setKcNo] = useState('');
+  const [energy, setEnergy] = useState('');
+  const [energyGrade, setEnergyGrade] = useState('');
   const [notice, setNotice] = useState(() =>
     NOTICE_LABELS.map((_, i) => (i === 9 ? '010-4788-2336' : '')),
   );
@@ -111,7 +113,11 @@ export default function ProductForm() {
       r3: optionOk,
       r4: Boolean(mainPhoto),
       r5: Boolean(detailOk),
-      r6: Boolean(condition && (kc === 'no' || (kc === 'yes' && kcNo.trim()))),
+      r6: Boolean(
+        condition &&
+          (kc === 'nontarget' || kc === 'exempt' || (kc === 'target' && kcNo.trim())) &&
+          (energy === 'no' || (energy === 'yes' && energyGrade.trim())),
+      ),
       r7: notice.every((value) => value.trim()),
       r8: Boolean(shipFee && shipMethod && (shipFee === 'free' || digits(shipAmount))),
       r9: Boolean(asPhone.trim() && asGuide.trim()),
@@ -129,6 +135,8 @@ export default function ProductForm() {
     condition,
     kc,
     kcNo,
+    energy,
+    energyGrade,
     notice,
     shipFee,
     shipMethod,
@@ -181,10 +189,6 @@ export default function ProductForm() {
       URL.revokeObjectURL(prev[index].url);
       return next;
     });
-  }
-
-  function fillNotice() {
-    setNotice((prev) => prev.map((value) => (value.trim() ? value : '상세페이지 참조')));
   }
 
   function showPreparing(kind) {
@@ -584,14 +588,20 @@ export default function ProductForm() {
                     </span>
                     <div>
                       <div className={styles.seg}>
-                        <button type="button" aria-pressed={kc === 'yes'} onClick={() => setKc('yes')}>
-                          인증 있음
+                        <button type="button" aria-pressed={kc === ''} onClick={() => setKc('')}>
+                          미확인
                         </button>
-                        <button type="button" aria-pressed={kc === 'no'} onClick={() => setKc('no')}>
-                          인증 대상 아님
+                        <button type="button" aria-pressed={kc === 'target'} onClick={() => setKc('target')}>
+                          대상
+                        </button>
+                        <button type="button" aria-pressed={kc === 'nontarget'} onClick={() => setKc('nontarget')}>
+                          비대상
+                        </button>
+                        <button type="button" aria-pressed={kc === 'exempt'} onClick={() => setKc('exempt')}>
+                          면제
                         </button>
                       </div>
-                      {kc === 'yes' ? (
+                      {kc === 'target' ? (
                         <div className={styles.grid2} style={{ marginTop: 11 }}>
                           <label>
                             인증 기관
@@ -607,6 +617,35 @@ export default function ProductForm() {
                             />
                           </label>
                         </div>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className={styles.field}>
+                    <span className={styles.label}>
+                      에너지소비효율등급<i className={styles.req}>*</i>
+                    </span>
+                    <div>
+                      <div className={styles.seg}>
+                        <button type="button" aria-pressed={energy === ''} onClick={() => setEnergy('')}>
+                          미확인
+                        </button>
+                        <button type="button" aria-pressed={energy === 'yes'} onClick={() => setEnergy('yes')}>
+                          적용 대상
+                        </button>
+                        <button type="button" aria-pressed={energy === 'no'} onClick={() => setEnergy('no')}>
+                          적용 대상 아님
+                        </button>
+                      </div>
+                      {energy === 'yes' ? (
+                        <label className={styles.grade}>
+                          등급
+                          <input
+                            id="eg"
+                            placeholder="확인한 등급을 그대로 입력"
+                            value={energyGrade}
+                            onChange={(event) => setEnergyGrade(event.target.value)}
+                          />
+                        </label>
                       ) : null}
                     </div>
                   </div>
@@ -632,11 +671,6 @@ export default function ProductForm() {
                           </label>
                         ))}
                       </div>
-                      <p>
-                        <button type="button" className={`${styles.btnLine} ${styles.btnSmall}`} onClick={fillNotice}>
-                          빈칸을 ‘상세페이지 참조’로 채우기
-                        </button>
-                      </p>
                     </div>
                   </div>
                 </section>

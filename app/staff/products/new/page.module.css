@@ -327,7 +327,9 @@
 
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
   justify-self: start;
+  max-width: 100%;
   border: 1px solid #c5d1e1;
   border-radius: 8px;
   overflow: hidden;
@@ -488,6 +490,22 @@
 }
 
 .grid2 label input {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.grade {
+  display: block;
+  margin-top: 11px;
+  max-width: 270px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sub);
+}
+
+.grade input {
   margin-top: 4px;
   color: var(--ink);
   font-weight: 400;
