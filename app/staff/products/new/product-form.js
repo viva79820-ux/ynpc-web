@@ -45,12 +45,15 @@ function escapeHtml(text) {
     .replaceAll('"', '&quot;');
 }
 
+const PREVIEW_CSP =
+  "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src 'none'; frame-src 'none'; child-src 'none'; object-src 'none'; media-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'";
+
 function previewDoc(mode, writeText, htmlText) {
   const body =
     mode === 'html'
       ? htmlText
       : `<pre style="white-space:pre-wrap;font:16px/1.7 sans-serif;margin:0">${escapeHtml(writeText)}</pre>`;
-  return `<!doctype html><meta charset="utf-8"><body style="font:16px/1.7 sans-serif;padding:16px;margin:0">${body}</body>`;
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}"><body style="font:16px/1.7 sans-serif;padding:16px;margin:0">${body}</body>`;
 }
 
 function emptyOption() {
