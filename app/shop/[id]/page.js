@@ -24,7 +24,7 @@ export default async function ShopDetailPage({ params }) {
   return (
     <>
       <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: chrome.icons + header }} />
-      <ShopDetail product={product} photoSrc={photo.src} />
+      <ShopDetail product={product} photoSrc={product.hasPhoto ? photo.src : null} />
       <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: chrome.footer + chrome.phone }} />
       <div className={styles.barSpace} aria-hidden="true" />
       <LegacyScript src="/app.js" />

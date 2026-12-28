@@ -1,12 +1,31 @@
 // 예시 화면 전용 자료. 운영 상품·DB와 연결하지 않는다.
 export const SAMPLE_ID = 'sample-white-pc';
 
+const SHOP_NOTICE = [
+  ['품명 및 모델명', '확인 후 입력'],
+  ['KC 인증 정보', '확인 후 입력'],
+  ['제조자', '확인 후 입력'],
+  ['제조국', '확인 후 입력'],
+  ['품질보증기준', '확인 후 입력'],
+  ['A/S 책임자와 전화번호', '010-4788-2336'],
+];
+
+const SHOP_POLICY = [
+  ['배송비', '무료배송 (직접배송)'],
+  ['단순 변심 반품·교환', '받은 날부터 7일 이내. 반품 3,000원, 교환 6,000원'],
+  ['하자·오배송', '받은 날부터 3개월, 안 날부터 30일 이내. 비용은 판매자 부담'],
+  ['신청 방법', '마이페이지 주문 내역 또는 010-4788-2336'],
+  ['A/S 안내', 'A/S 필요 시 전화 문의 주시기 바랍니다.'],
+];
+
 export const SAMPLE_PRODUCT = {
   id: SAMPLE_ID,
   category: '조립PC',
   name: '영남컴퓨터 화이트 게이밍 조립PC 라이젠 5 5600 RTX 5060 8GB DDR4 16GB SSD 500GB',
   shortName: '영남컴퓨터 화이트 게이밍 조립PC',
   price: 1250000,
+  soldOut: false,
+  hasPhoto: true,
   shippingFee: '무료배송',
   shippingMethod: '직접배송',
   seller: '영남컴퓨터',
@@ -26,25 +45,101 @@ export const SAMPLE_PRODUCT = {
     ['케이스', '화이트 어항형'],
     ['CPU 쿨러', '화이트'],
   ],
-  notice: [
-    ['품명 및 모델명', '확인 후 입력'],
-    ['KC 인증 정보', '확인 후 입력'],
-    ['제조자', '확인 후 입력'],
-    ['제조국', '확인 후 입력'],
-    ['품질보증기준', '확인 후 입력'],
-    ['A/S 책임자와 전화번호', '010-4788-2336'],
-  ],
-  policy: [
-    ['배송비', '무료배송 (직접배송)'],
-    ['단순 변심 반품·교환', '받은 날부터 7일 이내. 반품 3,000원, 교환 6,000원'],
-    ['하자·오배송', '받은 날부터 3개월, 안 날부터 30일 이내. 비용은 판매자 부담'],
-    ['신청 방법', '마이페이지 주문 내역 또는 010-4788-2336'],
-    ['A/S 안내', 'A/S 필요 시 전화 문의 주시기 바랍니다.'],
-  ],
+  notice: SHOP_NOTICE,
+  policy: SHOP_POLICY,
+};
+
+// 목록 예시의 이름·가격·분류·품절만 옮긴다. 사진·옵션·사양은 없다.
+const LIST_ONLY_PRODUCTS = [
+  {
+    id: 'office-classroom',
+    category: '조립PC',
+    name: '사무·학원용 조립PC',
+    price: 529000,
+    soldOut: false,
+  },
+  {
+    id: 'input-set',
+    category: '주변기기',
+    name: '유선 키보드·마우스 세트',
+    price: 29000,
+    soldOut: false,
+  },
+  {
+    id: 'office-monitor',
+    category: '주변기기',
+    name: '24형 사무용 모니터',
+    price: 129000,
+    soldOut: false,
+  },
+  {
+    id: 'used-mini',
+    category: '중고PC',
+    name: '중고 사무용 미니 PC',
+    price: 219000,
+    soldOut: true,
+  },
+  {
+    id: 'black-gaming',
+    category: '조립PC',
+    name: '블랙 게이밍 조립PC',
+    price: 1180000,
+    soldOut: false,
+  },
+  {
+    id: 'wireless-mouse',
+    category: '주변기기',
+    name: '무선 사무용 마우스',
+    price: 19000,
+    soldOut: false,
+  },
+  {
+    id: 'wired-keyboard',
+    category: '주변기기',
+    name: '유선 사무용 키보드',
+    price: 22000,
+    soldOut: false,
+  },
+];
+
+function listOnlyProduct(item) {
+  return {
+    id: item.id,
+    category: item.category,
+    name: item.name,
+    shortName: item.name,
+    price: item.price,
+    soldOut: item.soldOut,
+    hasPhoto: false,
+    shippingFee: '확인 후 입력',
+    shippingMethod: '확인 후 입력',
+    seller: '영남컴퓨터',
+    asPhone: '010-4788-2336',
+    photoAlt: '',
+    photoNote: '상품 사진이 없습니다.',
+    options: [],
+    detailTitle: item.name,
+    detailLead: '',
+    detailBand: '',
+    specs: [],
+    notice: SHOP_NOTICE,
+    policy: [
+      ['배송비', '확인 후 입력'],
+      ['단순 변심 반품·교환', '확인 후 입력'],
+      ['하자·오배송', '확인 후 입력'],
+      ['신청 방법', '010-4788-2336'],
+      ['A/S 안내', 'A/S 필요 시 전화 문의 주시기 바랍니다.'],
+    ],
+  };
+}
+
+const PRODUCTS = {
+  [SAMPLE_ID]: SAMPLE_PRODUCT,
+  ...Object.fromEntries(LIST_ONLY_PRODUCTS.map((item) => [item.id, listOnlyProduct(item)])),
 };
 
 export function getSampleProduct(id) {
-  return id === SAMPLE_ID ? SAMPLE_PRODUCT : null;
+  return PRODUCTS[id] || null;
 }
 
 export function formatWon(value) {
