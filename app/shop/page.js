@@ -1,11 +1,24 @@
-import LegacyPage from '../../components/legacy-page';
-import { preparingDocument } from '../../lib/legacy-html';
+import LegacyScript from '../../components/legacy-script';
+import { readHome, siteChrome } from '../../lib/legacy-html';
+import ShopCatalog from './_grid/catalog';
+import './_grid/shop-grid.css';
 
 export const metadata = {
-  title: '쇼핑 준비 중 | 영남컴퓨터',
+  title: '쇼핑 | 영남컴퓨터',
 };
 
 export default async function ShopPage() {
-  const html = await preparingDocument('쇼핑', '쇼핑 기능은 준비하고 있습니다. 상품 문의는 전화로 안내해 드립니다.');
-  return <LegacyPage html={html} script="/app.js" />;
+  const chrome = siteChrome(await readHome());
+  const header = chrome.header
+    .replaceAll('href="/#top"', 'href="/"')
+    .replace('href="/shop"', 'href="/shop" aria-current="page"');
+
+  return (
+    <>
+      <div dangerouslySetInnerHTML={{ __html: chrome.icons + header }} />
+      <ShopCatalog />
+      <div dangerouslySetInnerHTML={{ __html: chrome.footer + chrome.phone }} />
+      <LegacyScript src="/app.js" />
+    </>
+  );
 }
