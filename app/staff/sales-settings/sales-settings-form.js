@@ -1,21 +1,25 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { formatNumber, parseWholeNumber } from '../products/new/product-validation';
 import styles from './page.module.css';
-
-function digits(value) {
-  return String(value || '').replace(/\D/g, '');
-}
-
-function formatNumber(value) {
-  const d = digits(value);
-  return d ? Number(d).toLocaleString('ko-KR') : '';
-}
 
 function feeHint(value, emptyText, zeroText, filledText) {
   if (value === '') return emptyText;
-  if (digits(value) === '0') return zeroText;
+  const parsed = parseWholeNumber(value);
+  if (parsed.status !== 'ok') return '0 이상의 정수만 입력합니다.';
+  if (parsed.value === 0) return zeroText;
   return filledText(value);
+}
+
+function applySettings(settings, setters) {
+  setters.setBaseShipFee(settings?.baseShipFee || '');
+  setters.setShipMethod(settings?.shipMethod || '');
+  setters.setShipPeriod(settings?.shipPeriod || '');
+  setters.setIslandFee(settings?.islandFee || '');
+  setters.setReturnFee(settings?.returnFee || '');
+  setters.setExchangeFee(settings?.exchangeFee || '');
+  setters.setAsGuide(settings?.asGuide || '');
 }
 
 export default function SalesSettingsForm() {
@@ -30,11 +34,10 @@ export default function SalesSettingsForm() {
   const [returnFee, setReturnFee] = useState('');
   const [exchangeFee, setExchangeFee] = useState('');
   const [asGuide, setAsGuide] = useState('');
-  const [message, setMessage] = useState('입력한 값은 이 화면에서만 유지됩니다.');
-
-  function showUnsaved() {
-    setMessage('이 화면에서는 저장하지 않습니다. 입력한 값은 새로고침하면 사라집니다.');
-  }
+  const [message, setMessage] = useState('판매 기준을 불러오는 중입니다.');
+  const [messageError, setMessageError] = useState(false);
+  const [loadState, setLoadState] = useState('loading');
+  const [saving, setSaving] = useState(false);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -59,6 +62,123 @@ export default function SalesSettingsForm() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [menuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSettings() {
+      try {
+        const response = await fetch('/api/staff/sales-settings', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (response.status === 401) {
+          setMessageError(true);
+          setMessage('로그인이 필요합니다.');
+          setLoadState('error');
+          return;
+        }
+        if (response.status === 403) {
+          setMessageError(true);
+          setMessage('직원만 볼 수 있습니다.');
+          setLoadState('error');
+          return;
+        }
+        if (!response.ok || !body?.ok || !body.settings) {
+          setMessageError(true);
+          setMessage(body?.message || '판매 기준을 불러오지 못했습니다.');
+          setLoadState('error');
+          return;
+        }
+        applySettings(body.settings, {
+          setBaseShipFee,
+          setShipMethod,
+          setShipPeriod,
+          setIslandFee,
+          setReturnFee,
+          setExchangeFee,
+          setAsGuide,
+        });
+        setMessageError(false);
+        setMessage('저장된 판매 기준을 불러왔습니다. 비워 두면 미정입니다.');
+        setLoadState('ready');
+      } catch {
+        if (cancelled) return;
+        setMessageError(true);
+        setMessage('판매 기준을 불러오지 못했습니다.');
+        setLoadState('error');
+      }
+    }
+    loadSettings();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function saveSettings() {
+    if (loadState !== 'ready') {
+      setMessageError(true);
+      setMessage('판매 기준을 불러온 뒤에 저장할 수 있습니다.');
+      return;
+    }
+    const invalidNumbers = [baseShipFee, islandFee, returnFee, exchangeFee].some((value) => {
+      const parsed = parseWholeNumber(value);
+      return parsed.status === 'invalid' || parsed.status === 'overflow';
+    });
+    if (invalidNumbers) {
+      setMessageError(true);
+      setMessage('숫자 입력을 확인해 주세요.');
+      return;
+    }
+    setSaving(true);
+    setMessageError(false);
+    setMessage('판매 기준을 저장하는 중입니다.');
+    try {
+      const response = await fetch('/api/staff/sales-settings', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          baseShipFee,
+          shipMethod,
+          shipPeriod,
+          islandFee,
+          returnFee,
+          exchangeFee,
+          asGuide,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setMessageError(true);
+        setMessage('로그인이 필요합니다.');
+        return;
+      }
+      if (response.status === 403) {
+        setMessageError(true);
+        setMessage('직원만 저장할 수 있습니다.');
+        return;
+      }
+      if (!response.ok || !body?.ok || !body.settings) {
+        setMessageError(true);
+        setMessage(body?.message || '판매 기준을 저장하지 못했습니다.');
+        return;
+      }
+      applySettings(body.settings, {
+        setBaseShipFee,
+        setShipMethod,
+        setShipPeriod,
+        setIslandFee,
+        setReturnFee,
+        setExchangeFee,
+        setAsGuide,
+      });
+      setMessageError(false);
+      setMessage('판매 기준을 저장했습니다.');
+    } catch {
+      setMessageError(true);
+      setMessage('판매 기준을 저장하지 못했습니다.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className={styles.page}>
@@ -134,15 +254,15 @@ export default function SalesSettingsForm() {
               <span className={styles.badge}>초안</span>
             </div>
             <p className={styles.note}>
-              로컬 화면 초안입니다. 제안값과 미정값은 기본값으로 넣지 않았습니다. 비워 두면 미정입니다. 실제
-              저장은 준비 중입니다.
+              공통 판매 기준을 저장합니다. 이미 저장된 상품별 배송값은 바꾸지 않습니다. 제안값과 미정값은
+              기본값으로 넣지 않았습니다. 비워 두면 미정입니다.
             </p>
             <form
               className={styles.form}
               noValidate
               onSubmit={(event) => {
                 event.preventDefault();
-                showUnsaved();
+                saveSettings();
               }}
             >
               <section className={`${styles.card} ${styles.section}`}>
@@ -299,10 +419,10 @@ export default function SalesSettingsForm() {
               </section>
 
               <div className={styles.saveBar}>
-                <span className={styles.saveMsg} id="sm">
+                <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
                   {message}
                 </span>
-                <button type="submit" className={styles.btn}>
+                <button type="submit" className={styles.btn} disabled={saving || loadState !== 'ready'}>
                   저장
                 </button>
               </div>

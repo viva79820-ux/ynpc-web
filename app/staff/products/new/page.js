@@ -11,5 +11,5 @@ export default async function StaffProductNewPage({ searchParams }) {
   if (gate.kind !== 'ok') return <StaffGate kind={gate.kind} />;
   const params = await searchParams;
   const requestedId = typeof params?.id === 'string' ? params.id : '';
-  return <ProductForm requestedId={requestedId} />;
+  return <ProductForm key={requestedId || 'new'} requestedId={requestedId} />;
 }

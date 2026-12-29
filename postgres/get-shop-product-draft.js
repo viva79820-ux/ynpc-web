@@ -160,15 +160,7 @@ export function toStaffDraftForm(row, options = [], photos = []) {
   };
 }
 
-export async function getShopProductDraft(query, id) {
-  if (typeof query !== 'function') fail('SHOP_DRAFT_INVALID', 'DB 실행기가 필요합니다.');
-  const productId = String(id ?? '');
-  if (!isUuid(productId)) fail('SHOP_DRAFT_INVALID', '상품 ID가 올바르지 않습니다.');
-
-  const products = rowsOf(await query(PRODUCT_SQL, [productId]));
-  const row = products[0];
-  if (!row || row.status !== 'draft') fail('SHOP_DRAFT_NOT_FOUND', '초안을 찾을 수 없습니다.');
-
+async function readStaffProductChildren(query, productId) {
   const options = rowsOf(
     await query(
       `select sort_order, name, extra_won, stock_qty
@@ -187,5 +179,34 @@ export async function getShopProductDraft(query, id) {
       [productId],
     ),
   );
+  return { options, photos };
+}
+
+async function readStaffProductRow(query, productId) {
+  const products = rowsOf(await query(PRODUCT_SQL, [productId]));
+  return products[0] || null;
+}
+
+export async function getShopProductDraft(query, id) {
+  if (typeof query !== 'function') fail('SHOP_DRAFT_INVALID', 'DB 실행기가 필요합니다.');
+  const productId = String(id ?? '');
+  if (!isUuid(productId)) fail('SHOP_DRAFT_INVALID', '상품 ID가 올바르지 않습니다.');
+
+  const row = await readStaffProductRow(query, productId);
+  if (!row || row.status !== 'draft') fail('SHOP_DRAFT_NOT_FOUND', '초안을 찾을 수 없습니다.');
+  const { options, photos } = await readStaffProductChildren(query, productId);
+  return toStaffDraftForm(row, options, photos);
+}
+
+export async function getShopProductForStaff(query, id) {
+  if (typeof query !== 'function') fail('SHOP_DRAFT_INVALID', 'DB 실행기가 필요합니다.');
+  const productId = String(id ?? '');
+  if (!isUuid(productId)) fail('SHOP_DRAFT_INVALID', '상품 ID가 올바르지 않습니다.');
+
+  const row = await readStaffProductRow(query, productId);
+  if (!row || !['draft', 'on_sale', 'stopped'].includes(row.status)) {
+    fail('SHOP_DRAFT_NOT_FOUND', '상품을 찾을 수 없습니다.');
+  }
+  const { options, photos } = await readStaffProductChildren(query, productId);
   return toStaffDraftForm(row, options, photos);
 }

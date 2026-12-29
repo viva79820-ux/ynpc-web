@@ -125,8 +125,9 @@ export default function ProductList() {
   return (
     <div className={styles.list}>
       <p className={styles.note}>
-        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중인 상품은 중지할 수 있습니다. 복사는
-        재고를 비운 새 초안을 만듭니다. 고객용 예시 상세로 연결하지 않습니다.
+        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중이거나 판매 중지된 상품은 수정할 수
+        있습니다. 판매 중인 상품은 중지할 수 있습니다. 복사는 재고를 비운 새 초안을 만듭니다. 고객용 예시 상세로
+        연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -228,6 +229,11 @@ export default function ProductList() {
                         {product.status === 'draft' ? (
                           <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
                             계속 작성
+                          </a>
+                        ) : null}
+                        {product.status === 'on_sale' || product.status === 'stopped' ? (
+                          <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
+                            수정
                           </a>
                         ) : null}
                         {product.status === 'on_sale' ? (

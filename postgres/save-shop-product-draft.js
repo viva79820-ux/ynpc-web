@@ -28,7 +28,7 @@ const DISCLOSURE_COLUMNS = {
   asManagerPhone: 'notice_as_manager_phone',
 };
 
-const PRODUCT_COLUMNS = [
+export const PRODUCT_COLUMNS = [
   'status',
   'category',
   'name',
@@ -72,7 +72,7 @@ function fail(message) {
   throw error;
 }
 
-function rowsOf(result) {
+export function rowsOf(result) {
   if (Array.isArray(result)) return result;
   if (result && Array.isArray(result.rows)) return result.rows;
   throw new Error('DB 실행기 결과를 읽을 수 없습니다.');
@@ -204,9 +204,9 @@ export function normalizeShopProductDraft(input = {}) {
   };
 }
 
-function productParams(draft) {
+export function productParams(draft, status = 'draft') {
   return [
-    'draft',
+    status,
     draft.category,
     draft.name,
     draft.priceWon,
@@ -244,7 +244,7 @@ function productParams(draft) {
   ];
 }
 
-async function replaceChildren(query, productId, draft) {
+export async function replaceChildren(query, productId, draft) {
   await query('delete from public.shop_product_options where product_id = $1', [productId]);
   await query('delete from public.shop_product_photos where product_id = $1', [productId]);
   for (const option of draft.options) {
@@ -263,10 +263,10 @@ async function replaceChildren(query, productId, draft) {
   }
 }
 
-async function readSaved(query, productId) {
+export async function readSaved(query, productId) {
   const products = rowsOf(
     await query(
-      `select p.id, p.status, p.price_won, p.stock_qty, p.use_options, s.total_stock, s.sold_out
+      `select p.id, p.status, p.name, p.price_won, p.stock_qty, p.use_options, s.total_stock, s.sold_out, p.sale_started_at
        from public.shop_products p
        join public.shop_product_stock s on s.id = p.id
        where p.id = $1`,
