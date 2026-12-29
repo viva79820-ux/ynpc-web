@@ -140,6 +140,11 @@
   color: #0a2040;
 }
 
+.missing {
+  color: #6d4300;
+  font-weight: 600;
+}
+
 .soldOut {
   color: #b42318;
   font-weight: 700;

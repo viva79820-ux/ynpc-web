@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { CATEGORIES, SAMPLE_PRODUCTS, productMatches } from '../../../shop/_grid/products';
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORIES, productMatches } from '../../../shop/_grid/products';
+import { savedStockMatches, toStaffListProduct } from './saved-product';
 import styles from './list.module.css';
 
 const STOCK_FILTERS = [
@@ -11,35 +12,62 @@ const STOCK_FILTERS = [
   { id: 'inquiry', label: '재고 문의' },
 ];
 
-function stockLabel(product) {
-  return product.soldOut ? '품절' : product.stock;
-}
-
-function stockMatches(product, stock) {
-  if (stock === 'all') return true;
-  const label = stockLabel(product);
-  if (stock === 'available') return label === '재고 있음';
-  if (stock === 'sold-out') return label === '품절';
-  return label === '재고 문의';
+function listMessage(status) {
+  if (status === 401) return '로그인이 필요합니다.';
+  if (status === 403) return '직원만 볼 수 있습니다.';
+  if (status === 503) return '판매관리 연결 설정이 필요합니다.';
+  return '상품 목록을 불러오지 못했습니다.';
 }
 
 export default function ProductList() {
   const [category, setCategory] = useState('all');
   const [stock, setStock] = useState('all');
   const [query, setQuery] = useState('');
+  const [products, setProducts] = useState([]);
+  const [loadState, setLoadState] = useState('loading');
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const response = await fetch('/api/staff/products', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!response.ok || !body?.ok || !Array.isArray(body.products)) {
+          setProducts([]);
+          setLoadError(listMessage(response.status));
+          setLoadState('error');
+          return;
+        }
+        setProducts(body.products.map(toStaffListProduct));
+        setLoadError('');
+        setLoadState('ready');
+      } catch {
+        if (cancelled) return;
+        setProducts([]);
+        setLoadError('상품 목록을 불러오지 못했습니다.');
+        setLoadState('error');
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const visible = useMemo(
     () =>
-      SAMPLE_PRODUCTS.filter(
-        (product) => productMatches(product, category, query) && stockMatches(product, stock),
+      products.filter(
+        (product) => productMatches(product, category, query) && savedStockMatches(product, stock),
       ),
-    [category, query, stock],
+    [category, products, query, stock],
   );
 
   return (
     <div className={styles.list}>
       <p className={styles.note}>
-        아래 상품은 화면 확인용 예시입니다. 실제 저장과 직원 로그인은 연결하지 않았습니다.
+        저장된 상품을 표시합니다. 임시저장 초안은 고객용 예시 상세로 연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -82,7 +110,17 @@ export default function ProductList() {
           />
         </label>
       </div>
-      {visible.length ? (
+      {loadState === 'loading' ? (
+        <p className={styles.empty} aria-live="polite">
+          상품 목록을 불러오는 중입니다.
+        </p>
+      ) : null}
+      {loadState === 'error' ? (
+        <p className={styles.empty} aria-live="polite">
+          {loadError}
+        </p>
+      ) : null}
+      {loadState === 'ready' && visible.length ? (
         <div className={styles.card}>
           <table className={styles.table}>
             <thead>
@@ -99,32 +137,44 @@ export default function ProductList() {
                 <tr key={product.key}>
                   <td data-label="상품명">
                     <strong>{product.name}</strong>
-                    <span className={styles.example}>예시</span>
+                    <span className={styles.example}>{product.statusLabel}</span>
                   </td>
                   <td data-label="분류">{product.categoryLabel}</td>
                   <td className={styles.num} data-label="가격">
-                    {product.price}
-                  </td>
-                  <td data-label="재고">
-                    <span className={product.soldOut ? styles.soldOut : styles.stock}>
-                      {product.soldOut ? '품절' : product.stock}
+                    <span className={product.priceMissing ? styles.missing : undefined}>
+                      {product.priceLabel}
                     </span>
                   </td>
-                  <td data-label="상세">
-                    <a className={styles.detail} href={product.href}>
-                      예시 상세 보기
-                    </a>
+                  <td data-label="재고">
+                    <span
+                      className={
+                        product.soldOut
+                          ? styles.soldOut
+                          : product.stockMissing
+                            ? styles.missing
+                            : styles.stock
+                      }
+                    >
+                      {product.stockLabel}
+                    </span>
                   </td>
+                  <td data-label="상세">연결 없음</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : (
+      ) : null}
+      {loadState === 'ready' && !products.length ? (
         <p className={styles.empty} aria-live="polite">
-          조건에 맞는 예시 상품이 없습니다.
+          저장된 상품이 없습니다.
         </p>
-      )}
+      ) : null}
+      {loadState === 'ready' && products.length > 0 && !visible.length ? (
+        <p className={styles.empty} aria-live="polite">
+          조건에 맞는 상품이 없습니다.
+        </p>
+      ) : null}
     </div>
   );
 }
