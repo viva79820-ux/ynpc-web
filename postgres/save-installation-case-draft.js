@@ -100,7 +100,7 @@ function normalizeSpecs(value) {
   }).filter((row) => row.name || row.description || row.quantity);
 }
 
-function normalizePhotoPaths(value, caseId) {
+export function normalizePhotoPaths(value, caseId) {
   if (value == null) return null;
   if (!Array.isArray(value)) fail('사진 참조가 올바르지 않습니다.');
   if (value.length > 10) fail('사진은 대표 사진을 포함해 최대 10장까지 등록합니다.');
@@ -118,10 +118,7 @@ function normalizePhotoPaths(value, caseId) {
   return paths;
 }
 
-export function normalizeInstallationCaseDraft(input = {}) {
-  if (input.status != null && input.status !== '' && input.status !== 'draft') {
-    fail('임시저장은 초안 상태만 저장합니다.');
-  }
+export function normalizeInstallationCaseFields(input = {}) {
   const id = input.id == null || input.id === '' ? null : String(input.id);
   if (id !== null && !isUuid(id)) fail('사례 ID가 올바르지 않습니다.');
   return {
@@ -141,6 +138,13 @@ export function normalizeInstallationCaseDraft(input = {}) {
     consentConfirmed: flag(input.consent_confirmed),
     redactionConfirmed: flag(input.redaction_confirmed),
   };
+}
+
+export function normalizeInstallationCaseDraft(input = {}) {
+  if (input.status != null && input.status !== '' && input.status !== 'draft') {
+    fail('임시저장은 초안 상태만 저장합니다.');
+  }
+  return normalizeInstallationCaseFields(input);
 }
 
 function dateOnly(value) {

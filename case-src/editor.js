@@ -64,6 +64,41 @@ export async function mountEditor(client, panel) {
     state.textContent = current ? statuses[current.status] : '작성 중';
   }
 
+  function photosLocked() {
+    return !usePostgresCases && Boolean(current && current.status !== 'draft');
+  }
+
+  function fillForm(data) {
+    for (const name of fieldNames) form.namedItem(name).value = data[name] || '';
+    form.consent_confirmed.checked = data.consent_confirmed;
+    form.redaction_confirmed.checked = data.redaction_confirmed;
+    specs.replaceChildren();
+    for (const spec of data.specs || []) addRow(spec);
+    if (!specs.children.length) addRow();
+    for (const photo of photos) {
+      if (photo.url) URL.revokeObjectURL(photo.url);
+    }
+    photos.splice(0, photos.length, ...(data.photo_paths || []).map((path) => ({ path, url: '' })));
+    void Promise.all(photos.map(async (item, index) => {
+      try {
+        const response = await fetch('/api/staff/cases/' + data.id + '/photos/' + index, {
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        if (!photos.includes(item)) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        item.url = url;
+        if (!saving) refreshPhotos();
+      } catch {
+        // Missing photos keep the existing empty preview.
+      }
+    }));
+  }
+
   function selectParams() {
     const fields = Object.fromEntries(fieldNames.map((name) => [name, form.namedItem(name).value.trim()]));
     return {
@@ -114,7 +149,7 @@ export async function mountEditor(client, panel) {
         const [text, shift, disabled] = action;
         const btn = make('button', text, 'btn secondary');
         btn.type = 'button';
-        btn.disabled = disabled;
+        btn.disabled = disabled || photosLocked();
         btn.setAttribute('aria-label', label.textContent + ' ' + text);
         btn.addEventListener('click', () => {
           if (shift) {
@@ -249,6 +284,79 @@ export async function mountEditor(client, panel) {
         } else if (status === 'draft') {
           feedback.textContent = '공개·비공개 사례는 임시저장할 수 없습니다.';
           return;
+        } else {
+          try {
+            for (const photo of photos.filter((item) => !item.path)) {
+              const data = new FormData();
+              data.append('file', photo.file);
+              const uploaded = await fetch('/api/staff/cases/' + current.id + '/photos', {
+                method: 'POST',
+                body: data,
+              });
+              const uploadedBody = await uploaded.json().catch(() => ({}));
+              if (uploaded.status === 401) {
+                feedback.textContent = '로그인이 필요합니다.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              if (uploaded.status === 403) {
+                feedback.textContent = '직원만 저장할 수 있습니다.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              if (!uploaded.ok || !uploadedBody?.ok || !uploadedBody.photoPath) {
+                feedback.textContent = uploadedBody?.message || '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              photo.path = uploadedBody.photoPath;
+              photo.file = null;
+            }
+          } catch {
+            feedback.textContent = '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+            fillForm(current);
+            refreshPhotos();
+            return;
+          }
+
+          const edited = await fetch('/api/staff/cases/' + current.id, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              ...fields,
+              photo_paths: photos.map((photo) => photo.path),
+            }),
+          });
+          const editedBody = await edited.json().catch(() => ({}));
+          if (edited.status === 401) {
+            feedback.textContent = '로그인이 필요합니다.';
+            fillForm(current);
+            refreshPhotos();
+            return;
+          }
+          if (edited.status === 403) {
+            feedback.textContent = '직원만 저장할 수 있습니다.';
+            fillForm(current);
+            refreshPhotos();
+            return;
+          }
+          if (!edited.ok || !editedBody?.ok || !editedBody.case?.id) {
+            feedback.textContent = editedBody?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+            fillForm(current);
+            refreshPhotos();
+            return;
+          }
+          current = editedBody.case;
+          fillForm(current);
+          setState();
+          refreshPhotos();
+          if (status === current.status) {
+            feedback.textContent = statuses[status] + ' 상태로 저장했습니다.';
+            return;
+          }
         }
 
         const action = status === 'published' ? 'publish' : 'private';
@@ -268,6 +376,7 @@ export async function mountEditor(client, panel) {
         }
         current = changedBody.case;
         setState();
+        selection.disabled = photosLocked();
         refreshPhotos();
         feedback.textContent = statuses[status] + ' 상태로 저장했습니다.';
         return;
@@ -317,6 +426,10 @@ export async function mountEditor(client, panel) {
       feedback.textContent = '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
     } finally {
       controls.forEach((control, index) => { control.disabled = availability[index]; });
+      if (photosLocked()) {
+        selection.disabled = true;
+        refreshPhotos();
+      }
       saving = false;
     }
   }
@@ -345,13 +458,15 @@ export async function mountEditor(client, panel) {
     }
     current = data;
     panel.querySelector('h1').textContent = '시공사례 수정';
-    for (const name of fieldNames) form.namedItem(name).value = data[name] || '';
-    form.consent_confirmed.checked = data.consent_confirmed;
-    form.redaction_confirmed.checked = data.redaction_confirmed;
-    for (const spec of data.specs || []) addRow(spec);
-    const saved = (data.photo_paths || []).map((path) => ({ path, url: '' }));
-    photos.push(...saved);
-    if (!usePostgresCases) {
+    if (usePostgresCases) {
+      fillForm(data);
+    } else {
+      for (const name of fieldNames) form.namedItem(name).value = data[name] || '';
+      form.consent_confirmed.checked = data.consent_confirmed;
+      form.redaction_confirmed.checked = data.redaction_confirmed;
+      for (const spec of data.specs || []) addRow(spec);
+      const saved = (data.photo_paths || []).map((path) => ({ path, url: '' }));
+      photos.push(...saved);
       void Promise.all(saved.map(async (item) => {
         const url = await photoObjectUrl(client, item.path).catch(() => '');
         if (!photos.includes(item)) {
@@ -361,25 +476,6 @@ export async function mountEditor(client, panel) {
         item.url = url;
         if (!saving) refreshPhotos();
       }));
-    } else {
-      void Promise.all(saved.map(async (item, index) => {
-        try {
-          const response = await fetch('/api/staff/cases/' + data.id + '/photos/' + index, {
-            cache: 'no-store',
-          });
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const url = URL.createObjectURL(blob);
-          if (!photos.includes(item)) {
-            URL.revokeObjectURL(url);
-            return;
-          }
-          item.url = url;
-          if (!saving) refreshPhotos();
-        } catch {
-          // Missing draft photos keep the existing empty preview.
-        }
-      }));
     }
   }
   if (!specs.children.length) addRow();
@@ -387,6 +483,7 @@ export async function mountEditor(client, panel) {
 
   function unsetBusy() {
     setState();
+    selection.disabled = photosLocked();
     refreshPhotos();
     editor.hidden = false;
   }
@@ -403,6 +500,10 @@ export async function mountEditor(client, panel) {
     if (remove) remove.closest('.spec-line').remove();
   });
   selection.addEventListener('change', () => {
+    if (photosLocked()) {
+      selection.value = '';
+      return;
+    }
     const selected = [...selection.files];
     if (selected.length + photos.length > maxPhotos) {
       fail(['사진은 대표 사진을 포함해 최대 10장까지 등록할 수 있습니다.']);
