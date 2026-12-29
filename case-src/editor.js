@@ -157,36 +157,94 @@ export async function mountEditor(client, panel) {
           feedback.textContent = '이 화면에서는 임시저장만 할 수 있습니다.';
           return;
         }
-        if (photos.some((item) => item.file)) {
-          feedback.textContent = '사진 올리기는 아직 연결하지 않았습니다.';
-          return;
-        }
         const payload = { ...fields };
         if (current?.id) payload.id = current.id;
-        const response = await fetch('/api/staff/cases/drafts', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const body = await response.json().catch(() => ({}));
-        if (response.status === 401) {
+        const saveDraft = async (body) => {
+          const response = await fetch('/api/staff/cases/drafts', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const result = await response.json().catch(() => ({}));
+          return { response, result };
+        };
+        const first = await saveDraft(payload);
+        if (first.response.status === 401) {
           feedback.textContent = '로그인이 필요합니다.';
           return;
         }
-        if (response.status === 403) {
+        if (first.response.status === 403) {
           feedback.textContent = '직원만 저장할 수 있습니다.';
           return;
         }
-        if (!response.ok || !body?.ok || !body.case?.id) {
-          feedback.textContent = body?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+        if (!first.response.ok || !first.result?.ok || !first.result.case?.id) {
+          feedback.textContent = first.result?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
           return;
         }
-        current = body.case;
+        current = first.result.case;
         const url = new URL(location.href);
         url.searchParams.set('id', current.id);
         history.replaceState(null, '', url);
         panel.querySelector('h1').textContent = '시공사례 수정';
         setState();
+
+        const kept = await saveDraft({
+          ...payload,
+          id: current.id,
+          photo_paths: photos.filter((photo) => photo.path).map((photo) => photo.path),
+        });
+        if (!kept.response.ok || !kept.result?.ok || !kept.result.case?.id) {
+          feedback.textContent = kept.result?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          return;
+        }
+        current = kept.result.case;
+
+        try {
+          for (const photo of photos.filter((item) => !item.path)) {
+            const data = new FormData();
+            data.append('file', photo.file);
+            const uploaded = await fetch('/api/staff/cases/drafts/' + current.id + '/photos', {
+              method: 'POST',
+              body: data,
+            });
+            const uploadedBody = await uploaded.json().catch(() => ({}));
+            if (uploaded.status === 401) {
+              feedback.textContent = '로그인이 필요합니다.';
+              refreshPhotos();
+              return;
+            }
+            if (uploaded.status === 403) {
+              feedback.textContent = '직원만 저장할 수 있습니다.';
+              refreshPhotos();
+              return;
+            }
+            if (!uploaded.ok || !uploadedBody?.ok || !uploadedBody.photoPath) {
+              feedback.textContent = uploadedBody?.message || '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+              refreshPhotos();
+              return;
+            }
+            photo.path = uploadedBody.photoPath;
+            photo.file = null;
+          }
+        } catch {
+          feedback.textContent = '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          refreshPhotos();
+          return;
+        }
+
+        const ordered = await saveDraft({
+          ...payload,
+          id: current.id,
+          photo_paths: photos.map((photo) => photo.path),
+        });
+        if (!ordered.response.ok || !ordered.result?.ok || !ordered.result.case?.id) {
+          feedback.textContent = ordered.result?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          refreshPhotos();
+          return;
+        }
+        current = ordered.result.case;
+        setState();
+        refreshPhotos();
         feedback.textContent = statuses.draft + ' 상태로 저장했습니다.';
         return;
       }
@@ -279,6 +337,25 @@ export async function mountEditor(client, panel) {
         item.url = url;
         if (!saving) refreshPhotos();
       }));
+    } else {
+      void Promise.all(saved.map(async (item, index) => {
+        try {
+          const response = await fetch('/api/staff/cases/drafts/' + data.id + '/photos/' + index, {
+            cache: 'no-store',
+          });
+          if (!response.ok) return;
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          if (!photos.includes(item)) {
+            URL.revokeObjectURL(url);
+            return;
+          }
+          item.url = url;
+          if (!saving) refreshPhotos();
+        } catch {
+          // Missing draft photos keep the existing empty preview.
+        }
+      }));
     }
   }
   if (!specs.children.length) addRow();
@@ -307,8 +384,6 @@ export async function mountEditor(client, panel) {
       fail(['사진은 대표 사진을 포함해 최대 10장까지 등록할 수 있습니다.']);
     } else if (selected.some((file) => !allowedImages.includes(file.type) || file.size > maxFileBytes)) {
       fail(['5MB 이하 JPG, PNG 또는 WebP 사진을 선택해 주세요.']);
-    } else if (usePostgresCases) {
-      fail(['사진 올리기는 아직 연결하지 않았습니다.']);
     } else {
       alerts.hidden = true;
       photos.push(...selected.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
