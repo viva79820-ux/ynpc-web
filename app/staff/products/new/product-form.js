@@ -1,40 +1,36 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { OFFICE_EQUIPMENT_FIELDS, OFFICE_EQUIPMENT_NOTICE } from './disclosure-fields';
+import {
+  formatNumber,
+  NOTICE_ITEM_OFFICE,
+  NOTICE_ITEM_OTHER,
+  parseWholeNumber,
+  PRODUCT_SECTIONS,
+  validateProductDraft,
+  visibleOfficeEquipmentValueFields,
+} from './product-validation';
 import styles from './page.module.css';
 
-const NOTICE_LABELS = [
-  '품명 및 모델명',
-  'KC 인증 정보',
-  '정격전압·소비전력',
-  '동일 모델 출시 시기',
-  '제조자',
-  '제조국',
-  '크기·무게',
-  '주요 사양',
-  '품질보증기준',
-  'A/S 책임자와 전화번호',
-];
+const SECTIONS = PRODUCT_SECTIONS;
 
-const SECTIONS = [
-  ['r1', '기본 정보'],
-  ['r2', '판매가와 재고'],
-  ['r3', '옵션'],
-  ['r4', '상품 사진'],
-  ['r5', '상세페이지'],
-  ['r6', '상품 주요정보'],
-  ['r7', '상품정보제공고시'],
-  ['r8', '배송·반품·교환'],
-  ['r9', 'A/S와 특이사항'],
-];
-
-function digits(value) {
-  return String(value || '').replace(/\D/g, '');
+function emptyDisclosure() {
+  return Object.fromEntries(
+    OFFICE_EQUIPMENT_FIELDS.filter((field) => field.role === 'value').map((field) => [field.key, '']),
+  );
 }
 
-function formatNumber(value) {
-  const d = digits(value);
-  return d ? Number(d).toLocaleString('ko-KR') : '';
+function ChoiceSeg({ value, onChange, options }) {
+  return (
+    <div className={styles.seg}>
+      {options.map(([id, label]) => (
+        <button key={id || 'unknown'} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function escapeHtml(text) {
@@ -82,11 +78,17 @@ export default function ProductForm() {
   const [kc, setKc] = useState('');
   const [kcOrg, setKcOrg] = useState('');
   const [kcNo, setKcNo] = useState('');
-  const [notice, setNotice] = useState(() =>
-    NOTICE_LABELS.map((_, i) => (i === 9 ? '010-4788-2336' : '')),
-  );
+  const [energy, setEnergy] = useState('');
+  const [energyGrade, setEnergyGrade] = useState('');
+  const [noticeItem, setNoticeItem] = useState('');
+  const [imported, setImported] = useState('');
+  const [parallelImport, setParallelImport] = useState('');
+  const [portable, setPortable] = useState('');
+  const [disclosure, setDisclosure] = useState(emptyDisclosure);
   const [shipFee, setShipFee] = useState('');
   const [shipAmount, setShipAmount] = useState('3,000');
+  const [islandFee, setIslandFee] = useState('');
+  const [shipPeriod, setShipPeriod] = useState('');
   const [shipMethod, setShipMethod] = useState('직접배송');
   const [returnFee, setReturnFee] = useState('3,000');
   const [exchangeFee, setExchangeFee] = useState('6,000');
@@ -96,46 +98,68 @@ export default function ProductForm() {
   const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
   const [messageError, setMessageError] = useState(false);
 
-  const optionStock = options.reduce((sum, row) => sum + (Number(digits(row.stock)) || 0), 0);
-  const shownStock = useOptions ? String(optionStock) : stock;
-
-  const checks = useMemo(() => {
-    const detailOk = writeText.trim() || htmlText.trim();
-    const optionOk =
-      !useOptions || (options.length > 0 && options.every((row) => row.name.trim() && digits(row.stock) !== ''));
-    return {
-      r1: Boolean(category && name.trim()),
-      r2: Boolean(digits(price) && digits(shownStock) !== ''),
-      r3: optionOk,
-      r4: Boolean(mainPhoto),
-      r5: Boolean(detailOk),
-      r6: Boolean(condition && (kc === 'no' || (kc === 'yes' && kcNo.trim()))),
-      r7: notice.every((value) => value.trim()),
-      r8: Boolean(shipFee && shipMethod && (shipFee === 'free' || digits(shipAmount))),
-      r9: Boolean(asPhone.trim() && asGuide.trim()),
-    };
-  }, [
-    category,
-    name,
-    price,
-    shownStock,
-    useOptions,
-    options,
-    mainPhoto,
-    writeText,
-    htmlText,
-    condition,
-    kc,
-    kcNo,
-    notice,
-    shipFee,
-    shipMethod,
-    shipAmount,
-    asPhone,
-    asGuide,
-  ]);
-
-  const missing = SECTIONS.filter(([id]) => !checks[id]);
+  const validation = useMemo(
+    () =>
+      validateProductDraft({
+        category,
+        name,
+        price,
+        stock,
+        useOptions,
+        options,
+        hasMainPhoto: Boolean(mainPhoto),
+        writeText,
+        htmlText,
+        condition,
+        kc,
+        kcNo,
+        energy,
+        energyGrade,
+        noticeItem,
+        imported,
+        parallelImport,
+        portable,
+        disclosure,
+        shipFee,
+        shipMethod,
+        shipAmount,
+        islandFee,
+        returnFee,
+        exchangeFee,
+        asPhone,
+        asGuide,
+      }),
+    [
+      category,
+      name,
+      price,
+      stock,
+      useOptions,
+      options,
+      mainPhoto,
+      writeText,
+      htmlText,
+      condition,
+      kc,
+      kcNo,
+      energy,
+      energyGrade,
+      noticeItem,
+      imported,
+      parallelImport,
+      portable,
+      disclosure,
+      shipFee,
+      shipMethod,
+      shipAmount,
+      islandFee,
+      returnFee,
+      exchangeFee,
+      asPhone,
+      asGuide,
+    ],
+  );
+  const { checks, missing, shownStock, numberIssues } = validation;
 
   photosRef.current = { main: mainPhoto, extra: extraPhotos };
   const missingKey = missing.map(([id]) => id).join(',');
@@ -181,15 +205,16 @@ export default function ProductForm() {
     });
   }
 
-  function fillNotice() {
-    setNotice((prev) => prev.map((value) => (value.trim() ? value : '상세페이지 참조')));
-  }
-
   function showPreparing(kind) {
     if (missing.length) {
       setMessageError(true);
       setMessage('아직 채우지 않은 곳: ' + missing.map(([, label]) => label).join(', '));
       document.getElementById(missing[0][0])?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (numberIssues.length) {
+      setMessageError(true);
+      setMessage('숫자 입력을 확인해 주세요: ' + numberIssues.join(', '));
       return;
     }
     setMessageError(false);
@@ -238,8 +263,8 @@ export default function ProductForm() {
               <span className={styles.badge}>초안</span>
             </div>
             <p className={styles.note}>
-              로컬 화면 초안입니다. 실제 저장, 사진 올리기, 판매 시작은 준비 중입니다. 고시 항목은 시안 기준이며
-              공정거래위원회 고시 확인 전입니다.
+              로컬 화면 초안입니다. 실제 저장, 사진 올리기, 판매 시작은 준비 중입니다. 사무용기기 고시 항목은
+              공정거래위원회고시 제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
             <form
               className={styles.reg}
@@ -582,14 +607,20 @@ export default function ProductForm() {
                     </span>
                     <div>
                       <div className={styles.seg}>
-                        <button type="button" aria-pressed={kc === 'yes'} onClick={() => setKc('yes')}>
-                          인증 있음
+                        <button type="button" aria-pressed={kc === ''} onClick={() => setKc('')}>
+                          미확인
                         </button>
-                        <button type="button" aria-pressed={kc === 'no'} onClick={() => setKc('no')}>
-                          인증 대상 아님
+                        <button type="button" aria-pressed={kc === 'target'} onClick={() => setKc('target')}>
+                          대상
+                        </button>
+                        <button type="button" aria-pressed={kc === 'nontarget'} onClick={() => setKc('nontarget')}>
+                          비대상
+                        </button>
+                        <button type="button" aria-pressed={kc === 'exempt'} onClick={() => setKc('exempt')}>
+                          면제
                         </button>
                       </div>
-                      {kc === 'yes' ? (
+                      {kc === 'target' ? (
                         <div className={styles.grid2} style={{ marginTop: 11 }}>
                           <label>
                             인증 기관
@@ -608,35 +639,145 @@ export default function ProductForm() {
                       ) : null}
                     </div>
                   </div>
+                  <div className={styles.field}>
+                    <span className={styles.label}>
+                      에너지소비효율등급<i className={styles.req}>*</i>
+                    </span>
+                    <div>
+                      <div className={styles.seg}>
+                        <button type="button" aria-pressed={energy === ''} onClick={() => setEnergy('')}>
+                          미확인
+                        </button>
+                        <button type="button" aria-pressed={energy === 'yes'} onClick={() => setEnergy('yes')}>
+                          적용 대상
+                        </button>
+                        <button type="button" aria-pressed={energy === 'no'} onClick={() => setEnergy('no')}>
+                          적용 대상 아님
+                        </button>
+                      </div>
+                      {energy === 'yes' ? (
+                        <label className={styles.grade}>
+                          등급
+                          <input
+                            id="eg"
+                            placeholder="확인한 등급을 그대로 입력"
+                            value={energyGrade}
+                            onChange={(event) => setEnergyGrade(event.target.value)}
+                          />
+                        </label>
+                      ) : null}
+                    </div>
+                  </div>
                 </section>
 
                 <section className={`${styles.card} ${styles.section}`} id="r7">
                   <h2>상품정보제공고시</h2>
                   <div className={styles.field}>
-                    <span className={styles.label}>
-                      고시 항목<i className={styles.req}>*</i>
-                    </span>
+                    <label className={styles.label} htmlFor="notice-item">
+                      고시 품목<i className={styles.req}>*</i>
+                    </label>
                     <div>
-                      <div className={styles.grid2}>
-                        {NOTICE_LABELS.map((label, index) => (
-                          <label key={label}>
-                            {label}
-                            <input
-                              value={notice[index]}
-                              onChange={(event) =>
-                                setNotice((prev) => prev.map((value, i) => (i === index ? event.target.value : value)))
-                              }
-                            />
-                          </label>
-                        ))}
-                      </div>
-                      <p>
-                        <button type="button" className={`${styles.btnLine} ${styles.btnSmall}`} onClick={fillNotice}>
-                          빈칸을 ‘상세페이지 참조’로 채우기
-                        </button>
+                      <select
+                        id="notice-item"
+                        value={noticeItem}
+                        onChange={(event) => setNoticeItem(event.target.value)}
+                      >
+                        <option value="">선택해 주세요</option>
+                        <option value={NOTICE_ITEM_OFFICE}>{OFFICE_EQUIPMENT_NOTICE.itemGroupName}</option>
+                        <option value={NOTICE_ITEM_OTHER}>다른 품목</option>
+                      </select>
+                      <p className={styles.hint}>
+                        판매 분류와 따로 고릅니다. 확인되지 않은 품목의 항목과 인증값은 채우지 않습니다.
                       </p>
                     </div>
                   </div>
+                  {noticeItem === NOTICE_ITEM_OFFICE ? (
+                    <>
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          수입 여부<i className={styles.req}>*</i>
+                        </span>
+                        <ChoiceSeg
+                          value={imported}
+                          onChange={setImported}
+                          options={[
+                            ['', '미확인'],
+                            ['yes', '수입품'],
+                            ['no', '해당 없음'],
+                          ]}
+                        />
+                      </div>
+                      {imported === 'yes' ? (
+                        <div className={styles.field}>
+                          <span className={styles.label}>
+                            병행수입 여부<i className={styles.req}>*</i>
+                          </span>
+                          <ChoiceSeg
+                            value={parallelImport}
+                            onChange={setParallelImport}
+                            options={[
+                              ['', '미확인'],
+                              ['yes', '병행수입'],
+                              ['no', '해당 없음'],
+                            ]}
+                          />
+                        </div>
+                      ) : null}
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          휴대형 여부<i className={styles.req}>*</i>
+                        </span>
+                        <ChoiceSeg
+                          value={portable}
+                          onChange={setPortable}
+                          options={[
+                            ['', '미확인'],
+                            ['yes', '휴대형'],
+                            ['no', '해당 없음'],
+                          ]}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          고시 항목<i className={styles.req}>*</i>
+                        </span>
+                        <div>
+                          <p className={styles.hint}>
+                            KC 인증과 에너지소비효율등급은 상품 주요정보의 직원 선택을 따릅니다.
+                          </p>
+                          <div className={styles.grid2}>
+                            {visibleOfficeEquipmentValueFields({
+                              noticeItem,
+                              kc,
+                              energy,
+                              imported,
+                              parallelImport,
+                              portable,
+                            }).map((field) => (
+                              <label key={field.key}>
+                                {field.label}
+                                {field.key === 'kcIdentifier' ? null : <i className={styles.req}>*</i>}
+                                <input
+                                  id={`disclosure-${field.key}`}
+                                  value={disclosure[field.key] ?? ''}
+                                  onChange={(event) =>
+                                    setDisclosure((prev) => ({ ...prev, [field.key]: event.target.value }))
+                                  }
+                                />
+                                {field.hint ? <span className={styles.hint}>{field.hint}</span> : null}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                  {noticeItem === NOTICE_ITEM_OTHER ? (
+                    <div className={styles.field}>
+                      <span className={styles.label}>고시 항목</span>
+                      <p className={styles.hint}>이 품목의 고시 항목은 아직 연결하지 않았습니다.</p>
+                    </div>
+                  ) : null}
                 </section>
 
                 <section className={`${styles.card} ${styles.section}`} id="r8">
@@ -667,6 +808,34 @@ export default function ProductForm() {
                       ) : null}
                     </div>
                   </div>
+                  {shipFee === 'paid' ? (
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="island-fee">
+                        제주·도서산간 추가 배송비
+                      </label>
+                      <div>
+                        <div className={styles.unit}>
+                          <input
+                            id="island-fee"
+                            value={islandFee}
+                            inputMode="numeric"
+                            placeholder="미입력"
+                            onChange={(event) => setIslandFee(formatNumber(event.target.value))}
+                          />
+                          원
+                        </div>
+                        <p className={styles.hint}>
+                          {islandFee === ''
+                            ? '아직 입력하지 않았습니다. 추가하지 않으면 0을 입력합니다.'
+                            : parseWholeNumber(islandFee).status !== 'ok'
+                              ? '0 이상의 정수만 입력합니다.'
+                              : parseWholeNumber(islandFee).value === 0
+                                ? '추가 배송비 없음으로 입력했습니다.'
+                                : `제주·도서산간에 ${islandFee}원을 더합니다.`}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="dm">
                       배송 방법<i className={styles.req}>*</i>
@@ -680,6 +849,20 @@ export default function ProductForm() {
                       <option>직접배송</option>
                       <option>택배</option>
                     </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="ship-period">
+                      예상 배송기간
+                    </label>
+                    <div>
+                      <input
+                        id="ship-period"
+                        placeholder="예: 결제 후 3영업일 이내 발송"
+                        value={shipPeriod}
+                        onChange={(event) => setShipPeriod(event.target.value)}
+                      />
+                      <p className={styles.hint}>조립·점검에 시간이 더 필요하면 예상 기간을 적습니다.</p>
+                    </div>
                   </div>
                   <div className={styles.field}>
                     <span className={styles.label}>반품·교환</span>
