@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  digits,
   formatNumber,
+  parseWholeNumber,
   PRODUCT_SECTIONS,
   validateProductDraft,
 } from './product-validation';
@@ -108,6 +108,9 @@ export default function ProductForm() {
         shipFee,
         shipMethod,
         shipAmount,
+        islandFee,
+        returnFee,
+        exchangeFee,
         asPhone,
         asGuide,
       }),
@@ -130,11 +133,14 @@ export default function ProductForm() {
       shipFee,
       shipMethod,
       shipAmount,
+      islandFee,
+      returnFee,
+      exchangeFee,
       asPhone,
       asGuide,
     ],
   );
-  const { checks, missing, shownStock } = validation;
+  const { checks, missing, shownStock, numberIssues } = validation;
 
   photosRef.current = { main: mainPhoto, extra: extraPhotos };
   const missingKey = missing.map(([id]) => id).join(',');
@@ -185,6 +191,11 @@ export default function ProductForm() {
       setMessageError(true);
       setMessage('아직 채우지 않은 곳: ' + missing.map(([, label]) => label).join(', '));
       document.getElementById(missing[0][0])?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (numberIssues.length) {
+      setMessageError(true);
+      setMessage('숫자 입력을 확인해 주세요: ' + numberIssues.join(', '));
       return;
     }
     setMessageError(false);
@@ -711,9 +722,11 @@ export default function ProductForm() {
                         <p className={styles.hint}>
                           {islandFee === ''
                             ? '아직 입력하지 않았습니다. 추가하지 않으면 0을 입력합니다.'
-                            : digits(islandFee) === '0'
-                              ? '추가 배송비 없음으로 입력했습니다.'
-                              : `제주·도서산간에 ${islandFee}원을 더합니다.`}
+                            : parseWholeNumber(islandFee).status !== 'ok'
+                              ? '0 이상의 정수만 입력합니다.'
+                              : parseWholeNumber(islandFee).value === 0
+                                ? '추가 배송비 없음으로 입력했습니다.'
+                                : `제주·도서산간에 ${islandFee}원을 더합니다.`}
                         </p>
                       </div>
                     </div>
