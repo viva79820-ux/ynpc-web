@@ -73,6 +73,7 @@ export default function LoginForm({ verified }) {
     return (
       <div className="auth-card">
         <p className="auth-status" role="status">{message}</p>
+        <p className="auth-switch"><a href="/mypage">마이페이지</a></p>
         <button className="btn" type="button" onClick={onSignOut} disabled={pending}>로그아웃</button>
       </div>
     );

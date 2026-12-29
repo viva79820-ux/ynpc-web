@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 import LegacyScript from '../../components/legacy-script';
-import { readHome, siteChrome } from '../../lib/legacy-html';
+import { readHome, requestSiteChrome } from '../../lib/legacy-html';
 import { isPostgresShopConfigured, isPostgresShopSource, shopQuery } from '../../lib/shop-source';
 import { listPublicShopProducts } from '../../postgres/public-shop-products';
 import ShopCatalog from './_grid/catalog';
@@ -25,7 +25,7 @@ async function postgresCatalog() {
 
 export default async function ShopPage() {
   await connection();
-  const chrome = siteChrome(await readHome());
+  const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header
     .replaceAll('href="/#top"', 'href="/"')
     .replace('href="/shop"', 'href="/shop" aria-current="page"');
