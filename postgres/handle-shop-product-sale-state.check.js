@@ -48,6 +48,18 @@ const customer = await handleShopProductSaleState({
 record('customer stop is 403', customer.status === 403 && customer.body?.ok === false);
 record('customer stop does not connect', customerPool.connects() === 0);
 
+const customerStartPool = fakePool();
+const customerStart = await handleShopProductSaleState({
+  requireStaff: async () => ({ ok: false, status: 403 }),
+  pool: customerStartPool,
+  headers: {},
+  id: productId,
+  nextStatus: 'on_sale',
+  photoExists: async () => true,
+});
+record('customer start is 403', customerStart.status === 403 && customerStart.body?.ok === false);
+record('customer start does not connect', customerStartPool.connects() === 0);
+
 const invalidPool = fakePool();
 const invalid = await handleShopProductSaleState({
   requireStaff: async () => ({ ok: true, status: 200 }),
