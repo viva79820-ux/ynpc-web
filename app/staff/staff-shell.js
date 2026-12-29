@@ -8,7 +8,7 @@ const NAV = [
   {
     group: '상품',
     items: [
-      { href: '/staff/products', id: 'products', label: '상품 목록', preparing: true },
+      { href: '/staff/products', id: 'products', label: '상품 목록' },
       { href: '/staff/products/new', id: 'new', label: '상품 등록' },
     ],
   },

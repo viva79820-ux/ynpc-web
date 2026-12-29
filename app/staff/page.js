@@ -28,9 +28,8 @@ const LINKS = [
   {
     href: '/staff/products',
     title: '상품 목록',
-    text: '상품 목록 화면은 아직 연결되지 않았습니다.',
-    action: '준비 중 안내 보기',
-    preparing: true,
+    text: '예시 상품의 이름, 분류, 가격, 재고를 확인하는 초안 화면입니다.',
+    action: '상품 목록 열기',
   },
   {
     href: '/staff/sales-settings',
