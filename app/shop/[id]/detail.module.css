@@ -223,6 +223,11 @@
   background: #f4f8fe;
 }
 
+.step button:disabled {
+  color: #9aabc0;
+  background: #f4f8fe;
+}
+
 .step output {
   width: 44px;
   display: grid;
