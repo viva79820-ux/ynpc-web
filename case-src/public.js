@@ -115,23 +115,35 @@ async function fetchPublicCaseDetail(id) {
   return body;
 }
 
-async function addPhoto(container, path, alt) {
-  if (!path || !client) return null;
+function postgresPhotoUrl(id, index) {
+  return '/api/cases/' + id + '/photos/' + index;
+}
+
+async function addPhoto(container, source, alt) {
+  if (!source) return null;
   try {
-    const url = await photoObjectUrl(client, path);
+    const fromApi = Boolean(source.url);
+    if (!fromApi && (!source.path || !client)) return null;
+    const url = fromApi ? source.url : await photoObjectUrl(client, source.path);
     if (!url) return null;
     if (!container.isConnected) {
-      URL.revokeObjectURL(url);
+      if (!fromApi) URL.revokeObjectURL(url);
       return null;
     }
-    mediaUrls.add(url);
+    if (!fromApi) mediaUrls.add(url);
     const image = make('img');
     image.src = url;
     image.alt = alt;
     image.decoding = 'async';
     const placeholder = container.querySelector('span:not(.photo-hint)');
     image.addEventListener('load', () => { if (placeholder) placeholder.hidden = true; }, { once: true });
-    image.addEventListener('error', () => image.remove(), { once: true });
+    image.addEventListener('error', () => {
+      image.remove();
+      if (!fromApi) {
+        URL.revokeObjectURL(url);
+        mediaUrls.delete(url);
+      }
+    }, { once: true });
     container.prepend(image);
     return image;
   } catch {
@@ -156,8 +168,8 @@ if (!usePostgresCases && !client) {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       observer.unobserve(entry.target);
-      const { path, alt } = pending.get(entry.target);
-      void addPhoto(entry.target, path, alt);
+      const { source, alt } = pending.get(entry.target);
+      void addPhoto(entry.target, source, alt);
     }
   }, { rootMargin: '160px' });
 
@@ -172,8 +184,13 @@ if (!usePostgresCases && !client) {
     if (item.region) body.append(make('p', item.region, 'case-place'));
     if (item.summary) body.append(make('p', item.summary, 'case-summary'));
     link.append(photo, body);
-    if (!usePostgresCases && item.photo_paths[0]) {
-      pending.set(photo, { path: item.photo_paths[0], alt: item.title });
+    if (item.photo_paths[0]) {
+      pending.set(photo, {
+        source: usePostgresCases
+          ? { url: postgresPhotoUrl(item.id, 0) }
+          : { path: item.photo_paths[0] },
+        alt: item.title,
+      });
       observer.observe(photo);
     }
     return link;
@@ -247,7 +264,7 @@ if (!usePostgresCases && !client) {
   const article = page.querySelector('article');
   const photoDialog = page.querySelector('dialog');
 
-  function photoButton(path, alt) {
+  function photoButton(source, alt) {
     const button = make('button', '', 'story-photo case-photo');
     button.type = 'button';
     button.disabled = true;
@@ -257,15 +274,15 @@ if (!usePostgresCases && !client) {
     button.append(hint);
     button.setAttribute('aria-label', alt + ' 확대');
     button.addEventListener('click', () => {
-      const source = button.querySelector('img');
-      if (!source) return;
+      const shown = button.querySelector('img');
+      if (!shown) return;
       const image = photoDialog.querySelector('img');
-      image.src = source.src;
+      image.src = shown.src;
       image.alt = alt;
       photoDialog.showModal();
     });
     return { button, async load() {
-      const image = await addPhoto(button, path, alt);
+      const image = await addPhoto(button, source, alt);
       if (!image) return;
       button.disabled = false;
       hint.hidden = false;
@@ -312,9 +329,12 @@ if (!usePostgresCases && !client) {
 
     const [cover, ...rest] = item.photo_paths || [];
     if (cover) {
-      const photo = photoButton(cover, item.title + ' 대표 사진');
+      const photo = photoButton(
+        usePostgresCases ? { url: postgresPhotoUrl(item.id, 0) } : { path: cover },
+        item.title + ' 대표 사진',
+      );
       article.prepend(photo.button);
-      if (!usePostgresCases) void photo.load();
+      void photo.load();
     }
     textSection('request', item.customer_request);
     textSection('proposal', item.proposal);
@@ -322,9 +342,12 @@ if (!usePostgresCases && !client) {
     textSection('result', item.result);
     const photos = page.querySelector('[data-photos]');
     for (const [index, path] of rest.entries()) {
-      const photo = photoButton(path, item.title + ' 사진 ' + (index + 2));
+      const photo = photoButton(
+        usePostgresCases ? { url: postgresPhotoUrl(item.id, index + 1) } : { path },
+        item.title + ' 사진 ' + (index + 2),
+      );
       photos.append(photo.button);
-      if (!usePostgresCases) void photo.load();
+      void photo.load();
     }
     if (rest.length) photos.closest('section').hidden = false;
     const specifications = page.querySelector('[data-specs]');
