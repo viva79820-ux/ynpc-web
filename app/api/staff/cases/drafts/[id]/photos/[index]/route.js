@@ -1,7 +1,6 @@
 import { authUnavailableResponse, isAuthConfigured } from '../../../../../../../../lib/auth-config.js';
 import { getAuthPool } from '../../../../../../../../lib/auth-pool.js';
 import {
-  casePhotoRoot,
   casesPreparingResponse,
   isPostgresCasePhotosConfigured,
 } from '../../../../../../../../lib/cases-source.js';
@@ -18,7 +17,7 @@ export async function GET(request, { params }) {
     requireStaff,
     pool: getAuthPool(),
     headers: request.headers,
-    readPhoto: createReadPhoto(casePhotoRoot()),
+    readPhoto: createReadPhoto(),
     id,
     index,
   });

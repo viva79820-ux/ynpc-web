@@ -1,3 +1,4 @@
+import { resizeCasePhoto } from './case-photo-resize.js';
 import {
   allowedImages, approvedProductUrl, caseTable, categories, isUuid, make,
   maxFileBytes, maxPhotos, photoBucket, photoObjectUrl, statuses, usePostgresCases,
@@ -40,6 +41,7 @@ export async function mountEditor(client, panel) {
   const id = new URLSearchParams(location.search).get('id');
   let current = null;
   let saving = false;
+  let preparingPhotos = false;
 
   function fail(messages) {
     errors.replaceChildren(...messages.map((text) => make('li', text)));
@@ -176,7 +178,7 @@ export async function mountEditor(client, panel) {
   }
 
   async function save(status) {
-    if (saving) return;
+    if (saving || preparingPhotos) return;
     const fields = selectParams();
     if (!validate(fields, status)) return;
     saving = true;
@@ -234,7 +236,7 @@ export async function mountEditor(client, panel) {
           try {
             for (const photo of photos.filter((item) => !item.path)) {
               const data = new FormData();
-              data.append('file', photo.file);
+              data.append('file', await resizeCasePhoto(photo.file));
               const uploaded = await fetch('/api/staff/cases/drafts/' + current.id + '/photos', {
                 method: 'POST',
                 body: data,
@@ -252,14 +254,18 @@ export async function mountEditor(client, panel) {
               }
               if (!uploaded.ok || !uploadedBody?.ok || !uploadedBody.photoPath) {
                 feedback.textContent = uploadedBody?.message || '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+                fillForm(current);
                 refreshPhotos();
                 return;
               }
               photo.path = uploadedBody.photoPath;
               photo.file = null;
             }
-          } catch {
-            feedback.textContent = '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          } catch (error) {
+            feedback.textContent = error?.code === 'CASE_PHOTO_RESIZE'
+              ? error.message
+              : '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+            fillForm(current);
             refreshPhotos();
             return;
           }
@@ -288,7 +294,7 @@ export async function mountEditor(client, panel) {
           try {
             for (const photo of photos.filter((item) => !item.path)) {
               const data = new FormData();
-              data.append('file', photo.file);
+              data.append('file', await resizeCasePhoto(photo.file));
               const uploaded = await fetch('/api/staff/cases/' + current.id + '/photos', {
                 method: 'POST',
                 body: data,
@@ -315,8 +321,10 @@ export async function mountEditor(client, panel) {
               photo.path = uploadedBody.photoPath;
               photo.file = null;
             }
-          } catch {
-            feedback.textContent = '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          } catch (error) {
+            feedback.textContent = error?.code === 'CASE_PHOTO_RESIZE'
+              ? error.message
+              : '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
             fillForm(current);
             refreshPhotos();
             return;
@@ -500,21 +508,41 @@ export async function mountEditor(client, panel) {
     if (remove) remove.closest('.spec-line').remove();
   });
   selection.addEventListener('change', () => {
-    if (photosLocked()) {
+    if (photosLocked() || preparingPhotos) {
       selection.value = '';
       return;
     }
     const selected = [...selection.files];
+    selection.value = '';
     if (selected.length + photos.length > maxPhotos) {
       fail(['사진은 대표 사진을 포함해 최대 10장까지 등록할 수 있습니다.']);
-    } else if (selected.some((file) => !allowedImages.includes(file.type) || file.size > maxFileBytes)) {
+      return;
+    }
+    if (selected.some((file) => !allowedImages.includes(file.type) || file.size > maxFileBytes)) {
       fail(['5MB 이하 JPG, PNG 또는 WebP 사진을 선택해 주세요.']);
-    } else {
-      alerts.hidden = true;
+      return;
+    }
+    alerts.hidden = true;
+    if (!usePostgresCases) {
       photos.push(...selected.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
       refreshPhotos();
+      return;
     }
-    selection.value = '';
+    preparingPhotos = true;
+    photoStatus.textContent = '사진을 줄이는 중입니다.';
+    void (async () => {
+      const prepared = [];
+      try {
+        for (const file of selected) prepared.push(await resizeCasePhoto(file));
+        photos.push(...prepared.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
+        refreshPhotos();
+      } catch (error) {
+        fail([error?.code === 'CASE_PHOTO_RESIZE' ? error.message : '사진을 줄이지 못했습니다.']);
+        refreshPhotos();
+      } finally {
+        preparingPhotos = false;
+      }
+    })();
   });
   editor.addEventListener('submit', (event) => {
     event.preventDefault();
