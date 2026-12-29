@@ -51,12 +51,10 @@ function mountList() {
     state.dataset.label = '상태';
     state.append(make('span', statuses[item.status], 'case-state'));
     const action = make('td');
-    if (!usePostgresCases || item.status === 'draft') {
-      const edit = make('a', '수정', 'btn secondary');
-      edit.href = '/staff/cases/edit?id=' + item.id;
-      edit.setAttribute('aria-label', (item.title || '제목 없음') + ' 수정');
-      action.append(edit);
-    }
+    const edit = make('a', '수정', 'btn secondary');
+    edit.href = '/staff/cases/edit?id=' + item.id;
+    edit.setAttribute('aria-label', (item.title || '제목 없음') + ' 수정');
+    action.append(edit);
     row.append(state, action);
     return row;
   }
