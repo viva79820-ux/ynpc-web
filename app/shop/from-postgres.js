@@ -1,3 +1,4 @@
+import { sanitizeShopProductHtml } from '../../postgres/sanitize-shop-product-html.js';
 import { formatWon } from './_grid/products.js';
 
 const CATEGORY_IDS = {
@@ -6,8 +7,18 @@ const CATEGORY_IDS = {
   주변기기: 'accessories',
 };
 
-export function shopPhotoSrc(id) {
-  return '/api/shop/products/' + id + '/photos/0';
+export function shopPhotoSrc(id, index = 0) {
+  return '/api/shop/products/' + id + '/photos/' + index;
+}
+
+function extraPhotoCount(value) {
+  const count = typeof value === 'bigint' ? Number(value) : Number(value);
+  return Number.isSafeInteger(count) && count > 0 ? count : 0;
+}
+
+export function shopPhotoSrcs(id, extraCount) {
+  const total = 1 + extraPhotoCount(extraCount);
+  return Array.from({ length: total }, (_, index) => shopPhotoSrc(id, index));
 }
 
 function wholeNumber(value) {
@@ -66,7 +77,7 @@ export function detailProductFromPublicRow(row) {
   const soldOut = Boolean(row.sold_out);
   const name = text(row.name);
   const writeText = row.detail_mode === 'html' ? '' : text(row.detail_write);
-  const html = row.detail_mode === 'html' ? String(row.detail_html || '') : '';
+  const html = row.detail_mode === 'html' ? sanitizeShopProductHtml(row.detail_html) : '';
   const specs = [
     ['모델명', text(row.model_name)],
     ['브랜드', text(row.brand)],
@@ -83,7 +94,8 @@ export function detailProductFromPublicRow(row) {
     price,
     soldOut,
     hasPhoto: true,
-    photoThumbs: false,
+    photoThumbs: extraPhotoCount(row.extra_photo_count) > 0,
+    photoSrcs: shopPhotoSrcs(id, row.extra_photo_count),
     shippingFee: shippingFeeText(row),
     shippingMethod: text(row.ship_method),
     seller: '영남컴퓨터',

@@ -5,7 +5,9 @@ import {
   listProductFromPublicRow,
   relatedProductsFromPublicRows,
   shopPhotoSrc,
+  shopPhotoSrcs,
 } from '../app/shop/from-postgres.js';
+import { sanitizeShopProductHtml } from './sanitize-shop-product-html.js';
 
 let passed = 0;
 
@@ -44,8 +46,13 @@ const listed = await listPublicShopProducts(async (sql, params) => {
 record('list returns public rows', listed.length === 1);
 
 const detail = await getPublicShopProduct(async (sql) => {
-  if (sql.includes('public.public_shop_product_detail') && sql.includes('shop_product_options')) {
+  if (sql.includes('shop_product_options')) {
     return { rows: [{ id: 'opt-1', name: '윈도우 11 설치', extra_won: '0', stock_qty: '1' }] };
+  }
+  if (sql.includes('shop_product_photos')) {
+    record('extra photo count reads public detail', sql.includes('public.public_shop_product_detail'));
+    record('extra photo count hides file refs', !sql.includes('photo_ref'));
+    return { rows: [{ extra_photo_count: 2 }] };
   }
   return {
     rows: [
@@ -66,6 +73,7 @@ const detail = await getPublicShopProduct(async (sql) => {
   };
 }, '11111111-1111-4111-8111-111111111111');
 record('detail includes options', detail?.options?.length === 1);
+record('detail includes extra photo count', detail?.extra_photo_count === 2);
 
 const stopped = await getPublicShopProduct(async () => ({ rows: [] }), '22222222-2222-4222-8222-222222222222');
 record('missing public detail is null', stopped === null);
@@ -73,6 +81,7 @@ record('missing public detail is null', stopped === null);
 const listItem = listProductFromPublicRow(listed[0]);
 record('list price uses integer won', listItem.priceWon === 1250000 && listItem.price === '1,250,000원');
 record('list photo url uses index 0', listItem.photoSrc === shopPhotoSrc(listItem.key));
+record('photo url keeps requested index', shopPhotoSrc(listItem.key, 2) === '/api/shop/products/' + listItem.key + '/photos/2');
 record('list sold out stays false', listItem.soldOut === false);
 
 const detailItem = detailProductFromPublicRow(detail);
@@ -80,6 +89,26 @@ record('detail price is integer', detailItem.price === 1250000);
 record('detail sold out is shown', detailItem.soldOut === true);
 record('detail keeps write text', detailItem.detailWrite === '검수 상세');
 record('detail option extra is integer', detailItem.options[0].extra === 0);
+record(
+  'detail photo urls follow saved order',
+  detailItem.photoSrcs.join(',') === shopPhotoSrcs(detailItem.id, 2).join(',')
+    && detailItem.photoSrcs[0] === shopPhotoSrc(detailItem.id, 0)
+    && detailItem.photoSrcs[2] === shopPhotoSrc(detailItem.id, 2),
+);
+record('detail shows thumbs when extra photos exist', detailItem.photoThumbs === true);
+
+const dirtySource = '<p>안전</p><script>alert(1)</script><img src="https://example.test/x.png"><p onclick="x()">본문</p>';
+const dirtyHtml = detailProductFromPublicRow({
+  ...detail,
+  detail_mode: 'html',
+  detail_html: dirtySource,
+  extra_photo_count: 0,
+});
+record('customer html is sanitized again', dirtyHtml.detailHtml === sanitizeShopProductHtml(dirtySource));
+record('customer html drops script', !dirtyHtml.detailHtml.includes('script') && !dirtyHtml.detailHtml.includes('alert(1)'));
+record('customer html drops image tags', !dirtyHtml.detailHtml.includes('<img'));
+record('customer html keeps allowed paragraph', dirtyHtml.detailHtml.includes('<p>안전</p>') && dirtyHtml.detailHtml.includes('본문'));
+record('single photo hides extra thumbs', dirtyHtml.photoThumbs === false && dirtyHtml.photoSrcs.length === 1);
 
 const related = relatedProductsFromPublicRows(
   [

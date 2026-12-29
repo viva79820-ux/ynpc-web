@@ -1,4 +1,4 @@
-/** 상품 상세 HTML. 서버에서 허용 태그만 남긴다. 공개 화면 연결은 하지 않는다. */
+/** 상품 상세 HTML. 서버에서 허용 태그만 남긴다. 저장과 고객 상세 표시에 쓴다. */
 
 import sanitizeHtml from 'sanitize-html';
 

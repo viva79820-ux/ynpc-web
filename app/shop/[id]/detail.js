@@ -107,14 +107,21 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc, relatedPhotoSrc, relatedProducts }) {
+export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoSrc, relatedProducts }) {
+  const gallery = Array.isArray(photoSrcs);
   const [photo, setPhoto] = useState('front');
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
   const [open, setOpen] = useState(false);
-  const hasPhoto = Boolean(product.hasPhoto && photoSrc && !photoFailed);
-  const showThumbs = hasPhoto && product.photoThumbs !== false;
+  const gallerySrc = gallery ? photoSrcs[photoIndex] || photoSrcs[0] || null : null;
+  const hasPhoto = gallery
+    ? Boolean(gallerySrc)
+    : Boolean(product.hasPhoto && photoSrc && !photoFailed);
+  const showThumbs = gallery
+    ? photoSrcs.length > 1
+    : hasPhoto && product.photoThumbs !== false;
   const hasOptions = product.options.length > 0;
   const hasSpecs = product.specs.length > 0;
   const related = relatedProducts || relatedSampleProducts(product.id);
@@ -145,7 +152,13 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc, related
         <div className={styles.top}>
           <div>
             <div className={styles.mainPic}>
-              {hasPhoto && photo === 'front' ? (
+              {gallery ? (
+                hasPhoto ? (
+                  <ProductPhoto src={gallerySrc} alt={product.photoAlt} />
+                ) : (
+                  <div className={styles.ph}>상품 사진 없음</div>
+                )
+              ) : hasPhoto && photo === 'front' ? (
                 <ProductPhoto src={photoSrc} alt={product.photoAlt} onFail={() => setPhotoFailed(true)} />
               ) : hasPhoto ? (
                 <div className={styles.ph}>{photo === 'side' ? '본체 옆면 사진 자리' : '후면 단자 사진 자리'}</div>
@@ -155,17 +168,29 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc, related
             </div>
             {showThumbs ? (
               <div className={styles.th} role="group" aria-label="상품 사진 선택">
-                {PHOTOS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={photo === item.id}
-                    aria-label={item.label}
-                    onClick={() => setPhoto(item.id)}
-                  >
-                    {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
-                  </button>
-                ))}
+                {gallery
+                  ? photoSrcs.map((src, index) => (
+                      <button
+                        key={src}
+                        type="button"
+                        aria-pressed={photoIndex === index}
+                        aria-label={index === 0 ? '대표 사진' : '추가 사진 ' + index}
+                        onClick={() => setPhotoIndex(index)}
+                      >
+                        <ProductPhoto src={src} alt="" />
+                      </button>
+                    ))
+                  : PHOTOS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={photo === item.id}
+                        aria-label={item.label}
+                        onClick={() => setPhoto(item.id)}
+                      >
+                        {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
+                      </button>
+                    ))}
               </div>
             ) : null}
             {product.photoNote ? <p className={styles.note}>{product.photoNote}</p> : null}
@@ -221,7 +246,13 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc, related
                   <h3>{product.detailTitle}</h3>
                   {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
-                {hasPhoto ? <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} /> : null}
+                {gallery ? (
+                  photoSrcs[0] ? (
+                    <ProductPhoto className={styles.dImg} src={photoSrcs[0]} alt={product.photoAlt} />
+                  ) : null
+                ) : hasPhoto ? (
+                  <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
+                ) : null}
                 {open && product.detailAiNote ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
                 {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
                 {product.detailWrite ? <p className={styles.detailNote}>{product.detailWrite}</p> : null}

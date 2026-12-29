@@ -61,6 +61,7 @@ export default async function ShopDetailPage({ params }) {
         key={product.id}
         product={product}
         photoSrc={postgres ? shopPhotoSrc(product.id) : product.hasPhoto ? photo.src : null}
+        photoSrcs={postgres ? product.photoSrcs : undefined}
         relatedPhotoSrc={postgres ? null : photo.src}
         relatedProducts={postgres ? loaded.related : undefined}
       />

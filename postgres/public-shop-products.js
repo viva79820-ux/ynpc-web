@@ -23,6 +23,13 @@ where p.id = $1
 order by o.sort_order, o.id
 `;
 
+const extraPhotoCountSql = `
+select count(*)::int as extra_photo_count
+from public.shop_product_photos ph
+join public.public_shop_product_detail p on p.id = ph.product_id
+where p.id = $1
+`;
+
 function rowsOf(result) {
   if (Array.isArray(result)) return result;
   if (result && Array.isArray(result.rows)) return result.rows;
@@ -44,5 +51,11 @@ export async function getPublicShopProduct(query, id) {
   const product = rows[0];
   if (!product) return null;
   const options = product.use_options ? rowsOf(await query(optionsSql, [id])) : [];
-  return { ...product, options };
+  const extraRows = rowsOf(await query(extraPhotoCountSql, [id]));
+  const extraPhotoCount = Number(extraRows[0]?.extra_photo_count);
+  return {
+    ...product,
+    options,
+    extra_photo_count: Number.isSafeInteger(extraPhotoCount) && extraPhotoCount > 0 ? extraPhotoCount : 0,
+  };
 }
