@@ -1,3 +1,5 @@
+import { requireStaffPage } from '../../lib/staff-page';
+import StaffGate from './staff-gate';
 import StaffShell from './staff-shell';
 import styles from './page.module.css';
 
@@ -40,11 +42,13 @@ const LINKS = [
   },
 ];
 
-export default function StaffHomePage() {
+export default async function StaffHomePage() {
+  const gate = await requireStaffPage();
+  if (gate.kind !== 'ok') return <StaffGate kind={gate.kind} />;
   return (
     <StaffShell current="home" title="판매관리">
       <p className={styles.note}>
-        로컬 화면 초안입니다. 직원 로그인, 실제 저장, 주문 처리는 연결하지 않았습니다.
+        로컬 화면 초안입니다. 실제 저장, 주문 처리는 연결하지 않았습니다.
       </p>
       <div className={styles.grid}>
         {LINKS.map((item) => (
