@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { authErrorMessage } from '../login/auth-errors';
 
-export default function MypageActions() {
+export default function MypageActions({ allowDelete = false }) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -61,7 +61,7 @@ export default function MypageActions() {
     <>
       <p className="auth-switch"><a href="/forgot-password">비밀번호 재설정</a></p>
       <button className="btn" type="button" onClick={onSignOut} disabled={pending}>로그아웃</button>
-      {confirming ? (
+      {allowDelete ? (confirming ? (
         <form className="auth-withdraw" onSubmit={onDelete}>
           <p className="lead">탈퇴하면 계정 정보가 삭제되고 다시 로그인할 수 없습니다. 현재 비밀번호를 입력한 뒤 탈퇴를 확인해 주세요.</p>
           <label className="auth-field">
@@ -73,7 +73,7 @@ export default function MypageActions() {
         </form>
       ) : (
         <button className="btn" type="button" onClick={onStartDelete} disabled={pending}>회원 탈퇴</button>
-      )}
+      )) : null}
       <p className={'auth-status' + (error ? ' is-error' : '')} role="status">{message}</p>
     </>
   );

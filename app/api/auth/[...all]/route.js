@@ -4,8 +4,10 @@ import {
   deleteAccountPasswordMissing,
   deleteAccountPasswordResponse,
   deleteAccountSessionResponse,
+  deleteAccountUnavailableResponse,
 } from '../../../../lib/account-delete.js';
 import {
+  allowAccountDelete,
   authMailUnavailableResponse,
   authUnavailableResponse,
   isAuthConfigured,
@@ -60,7 +62,10 @@ function signupAcceptedResponse() {
 
 export async function GET(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
-  if (isDeleteUserCallbackPath(request)) return deleteAccountCallbackResponse();
+  if (isDeleteUserCallbackPath(request)) {
+    if (!allowAccountDelete()) return deleteAccountUnavailableResponse();
+    return deleteAccountCallbackResponse();
+  }
   return handler.GET(request);
 }
 
@@ -101,7 +106,10 @@ async function deleteAccountResponse(request) {
 export async function POST(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
   if (isMailAuthPath(request) && !isAuthMailReady()) return authMailUnavailableResponse();
-  if (isDeleteUserPath(request)) return deleteAccountResponse(request);
+  if (isDeleteUserPath(request)) {
+    if (!allowAccountDelete()) return deleteAccountUnavailableResponse();
+    return deleteAccountResponse(request);
+  }
   if (!isSignUpPath(request)) return handler.POST(request);
 
   const policies = await readSignupPolicies();
