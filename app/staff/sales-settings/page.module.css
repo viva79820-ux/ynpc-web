@@ -110,19 +110,31 @@
 .navCurrent {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
   padding: 9px 12px;
   border-radius: 8px;
   font-weight: 600;
   color: #dbe6f5;
+  text-align: left;
 }
 
-.navCurrent {
+.sb .navCurrent {
   background: var(--b);
   color: #fff;
 }
 
-.navItem {
+.sb .navItem {
+  color: #dbe6f5;
   opacity: 0.72;
+}
+
+.soon {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9db2d0;
+  white-space: nowrap;
 }
 
 .tb {
@@ -147,7 +159,8 @@
   font-weight: 600;
 }
 
-.menuBtn {
+.menuBtn,
+.menuClose {
   display: none;
 }
 
@@ -374,6 +387,22 @@
     height: 40px;
     margin-left: -8px;
     font-size: 22px;
+  }
+
+  .menuClose {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: 100%;
+    min-height: 40px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #17325a;
+    color: #fff;
+    font-weight: 700;
   }
 
   .sb nav {
