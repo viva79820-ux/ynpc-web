@@ -20,6 +20,16 @@ function formatWon(value) {
   return value.toLocaleString('ko-KR') + '원';
 }
 
+function text(value) {
+  return String(value || '').trim();
+}
+
+function staffSearchSpec(row) {
+  return [text(row?.model_name), text(row?.notice_model_name), text(row?.notice_main_specs)]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function toStaffListProduct(row) {
   const priceWon = wholeOrNull(row?.price_won);
   const totalStock = wholeOrNull(row?.total_stock);
@@ -34,7 +44,7 @@ export function toStaffListProduct(row) {
     name: name || '이름 없음',
     category: CATEGORY_IDS[row?.category] || '',
     categoryLabel,
-    spec: '',
+    spec: staffSearchSpec(row),
     statusLabel: STATUS_LABELS[row?.status] || '상태 미확인',
     priceLabel: priceWon == null ? '가격 미입력' : formatWon(priceWon),
     priceMissing: priceWon == null,

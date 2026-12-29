@@ -6,6 +6,9 @@ select
   p.status,
   p.category,
   p.name,
+  p.model_name,
+  p.notice_model_name,
+  p.notice_main_specs,
   p.price_won,
   p.use_options,
   s.total_stock,
@@ -27,6 +30,10 @@ function wholeOrNull(value) {
   return Number.isSafeInteger(number) ? number : null;
 }
 
+function text(value) {
+  return String(value || '').trim();
+}
+
 function listProduct(row) {
   const totalStock = wholeOrNull(row.total_stock);
   return {
@@ -34,6 +41,9 @@ function listProduct(row) {
     status: row.status,
     category: row.category,
     name: row.name,
+    model_name: text(row.model_name),
+    notice_model_name: text(row.notice_model_name),
+    notice_main_specs: text(row.notice_main_specs),
     price_won: wholeOrNull(row.price_won),
     use_options: row.use_options === true,
     total_stock: totalStock,
