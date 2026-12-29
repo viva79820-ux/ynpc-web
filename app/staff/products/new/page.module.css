@@ -427,6 +427,14 @@
   object-fit: contain;
 }
 
+.missingPhoto {
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+}
+
 .up input {
   position: absolute;
   inset: 0;
