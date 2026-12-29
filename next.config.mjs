@@ -9,6 +9,8 @@ const nextConfig = {
     '/shop': ['./index.html'],
     '/login': ['./index.html'],
     '/signup': ['./index.html'],
+    '/api/cases': ['./postgres/queries/public_installation_cases.sql'],
+    '/api/cases/[id]': ['./postgres/queries/public_installation_cases.sql'],
   },
 };
 

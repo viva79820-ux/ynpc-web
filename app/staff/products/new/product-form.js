@@ -68,6 +68,7 @@ export default function ProductForm() {
   const [mainPhoto, setMainPhoto] = useState(null);
   const [extraPhotos, setExtraPhotos] = useState([]);
   const [detailMode, setDetailMode] = useState('write');
+  const [editorMode, setEditorMode] = useState('write');
   const [writeText, setWriteText] = useState('');
   const [htmlText, setHtmlText] = useState('');
   const [condition, setCondition] = useState('new');
@@ -97,6 +98,8 @@ export default function ProductForm() {
   const [special, setSpecial] = useState('');
   const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
   const [messageError, setMessageError] = useState(false);
+  const [draftId, setDraftId] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const validation = useMemo(
     () =>
@@ -221,6 +224,93 @@ export default function ProductForm() {
     setMessage(kind + '은 준비 중입니다. 이 화면에서는 저장하지 않습니다.');
   }
 
+  function draftPayload() {
+    return {
+      id: draftId || undefined,
+      category,
+      name,
+      price,
+      stock,
+      useOptions,
+      options,
+      detailMode: editorMode,
+      writeText,
+      htmlText,
+      condition,
+      model,
+      brand,
+      maker,
+      origin,
+      kc,
+      kcOrg,
+      kcNo,
+      energy,
+      energyGrade,
+      noticeItem,
+      imported,
+      parallelImport,
+      portable,
+      disclosure,
+      shipFee,
+      shipAmount,
+      islandFee,
+      shipPeriod,
+      shipMethod,
+      returnFee,
+      exchangeFee,
+      asPhone,
+      asGuide,
+      special,
+    };
+  }
+
+  async function saveDraft() {
+    const invalidNumbers = [price, stock, shipAmount, islandFee, returnFee, exchangeFee]
+      .concat(options.flatMap((row) => [row?.extra, row?.stock]))
+      .some((value) => {
+        const parsed = parseWholeNumber(value);
+        return parsed.status === 'invalid' || parsed.status === 'overflow';
+      });
+    if (invalidNumbers) {
+      setMessageError(true);
+      setMessage('숫자 입력을 확인해 주세요.');
+      return;
+    }
+    setSaving(true);
+    setMessageError(false);
+    setMessage('임시저장 중입니다.');
+    try {
+      const response = await fetch('/api/staff/products/drafts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(draftPayload()),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setMessageError(true);
+        setMessage('로그인이 필요합니다.');
+        return;
+      }
+      if (response.status === 403) {
+        setMessageError(true);
+        setMessage('직원만 저장할 수 있습니다.');
+        return;
+      }
+      if (!response.ok || !body?.ok || !body.product?.id) {
+        setMessageError(true);
+        setMessage(body?.message || '임시저장하지 못했습니다.');
+        return;
+      }
+      setDraftId(body.product.id);
+      setMessage('임시저장했습니다.');
+    } catch {
+      setMessageError(true);
+      setMessage('임시저장하지 못했습니다.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.app}>
@@ -263,7 +353,7 @@ export default function ProductForm() {
               <span className={styles.badge}>초안</span>
             </div>
             <p className={styles.note}>
-              로컬 화면 초안입니다. 실제 저장, 사진 올리기, 판매 시작은 준비 중입니다. 사무용기기 고시 항목은
+              임시저장은 직원 로그인 뒤에 됩니다. 사진 올리기와 판매 시작은 준비 중입니다. 사무용기기 고시 항목은
               공정거래위원회고시 제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
             <form
@@ -483,6 +573,9 @@ export default function ProductForm() {
                         </button>
                       ) : null}
                       <p className={styles.hint}>정사각형 사진을 권장합니다. 목록과 상세 화면 맨 앞에 나옵니다.</p>
+                      {mainPhoto ? (
+                        <p className={styles.hint}>아직 올리지 않은 사진입니다. 임시저장에는 포함되지 않습니다.</p>
+                      ) : null}
                     </div>
                   </div>
                   <div className={styles.field}>
@@ -496,6 +589,7 @@ export default function ProductForm() {
                           <button type="button" className={styles.remove} onClick={() => removeExtra(index)}>
                             삭제
                           </button>
+                          <p className={styles.hint}>아직 올리지 않은 사진입니다. 임시저장에는 포함되지 않습니다.</p>
                         </div>
                       ))}
                       <label className={styles.up}>
@@ -519,10 +613,24 @@ export default function ProductForm() {
                   <div className={styles.field} style={{ display: 'block' }}>
                     <div className={styles.editor}>
                       <div className={styles.tabs}>
-                        <button type="button" aria-pressed={detailMode === 'write'} onClick={() => setDetailMode('write')}>
+                        <button
+                          type="button"
+                          aria-pressed={detailMode === 'write'}
+                          onClick={() => {
+                            setDetailMode('write');
+                            setEditorMode('write');
+                          }}
+                        >
                           직접 작성
                         </button>
-                        <button type="button" aria-pressed={detailMode === 'html'} onClick={() => setDetailMode('html')}>
+                        <button
+                          type="button"
+                          aria-pressed={detailMode === 'html'}
+                          onClick={() => {
+                            setDetailMode('html');
+                            setEditorMode('html');
+                          }}
+                        >
                           HTML 작성
                         </button>
                         <button
@@ -925,7 +1033,7 @@ export default function ProductForm() {
 
                 <div className={styles.saveBar}>
                   <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
-                    {messageError
+                    {messageError || message !== '필수 항목을 채우면 판매를 시작할 수 있습니다.'
                     ? message
                     : missing.length
                       ? `필수 항목 ${missing.length}곳이 남았습니다.`
@@ -934,7 +1042,7 @@ export default function ProductForm() {
                   <button type="button" className={styles.btnLine} onClick={() => setDetailMode('preview')}>
                     미리보기
                   </button>
-                  <button type="button" className={styles.btnLine} onClick={() => showPreparing('임시저장')}>
+                  <button type="button" className={styles.btnLine} onClick={saveDraft} disabled={saving}>
                     임시저장
                   </button>
                   <button className={styles.btn} type="submit">
