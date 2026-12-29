@@ -3,9 +3,10 @@ import { mkdir, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { handleShopProductSaleState } from './handle-shop-product-sale-state.js';
-import { createShopProductPhotoExists } from './shop-product-photo-exists.js';
+import { shopProductPhotoExists } from '../lib/shop-product-photo.js';
 
 const productId = '11111111-1111-4111-8111-111111111111';
+const photoRef = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp';
 let passed = 0;
 
 function record(name, ok) {
@@ -73,13 +74,25 @@ record(
 );
 record('start without photo checker does not connect', missingPhotoPool.connects() === 0);
 
+const stopWithoutPhotoPool = fakePool();
+const stopWithoutPhoto = await handleShopProductSaleState({
+  requireStaff: async () => ({ ok: true, status: 200 }),
+  pool: stopWithoutPhotoPool,
+  headers: {},
+  id: productId,
+  nextStatus: 'stopped',
+});
+record(
+  'stop without photo checker still connects',
+  stopWithoutPhoto.status === 500 && stopWithoutPhotoPool.connects() === 1,
+);
+
 const photoRoot = path.join(os.tmpdir(), `ynpc-shop-photo-check-${process.pid}`);
 await mkdir(photoRoot, { recursive: true });
-await writeFile(path.join(photoRoot, 'main.webp'), Buffer.from('fake-photo'));
-const photoExists = createShopProductPhotoExists(photoRoot);
-record('existing fake photo is found', await photoExists('main.webp'));
-record('missing fake photo is absent', !(await photoExists('missing.webp')));
-record('parent path is rejected', !(await photoExists('../main.webp')));
+await writeFile(path.join(photoRoot, photoRef), Buffer.from('fake-photo'));
+record('existing fake photo is found', await shopProductPhotoExists(photoRef, photoRoot));
+record('missing fake photo is absent', !(await shopProductPhotoExists('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.webp', photoRoot)));
+record('parent path is rejected', !(await shopProductPhotoExists('../main.webp', photoRoot)));
 await rm(photoRoot, { recursive: true, force: true });
 
 console.log(`handle-shop-product-sale-state.check.js passed ${passed}`);
