@@ -1,11 +1,23 @@
-import LegacyPage from '../../components/legacy-page';
-import { preparingDocument } from '../../lib/legacy-html';
+import { connection } from 'next/server';
+import AuthShell from '../../components/auth-shell';
+import { isAuthConfigured } from '../../lib/auth-config';
+import SignupForm from './signup-form';
+import '../login/auth.css';
 
 export const metadata = {
-  title: '회원가입 준비 중 | 영남컴퓨터',
+  title: '회원가입 | 영남컴퓨터',
 };
 
 export default async function SignupPage() {
-  const html = await preparingDocument('회원가입', '회원가입 기능은 준비하고 있습니다.');
-  return <LegacyPage html={html} script="/app.js" />;
+  await connection();
+  const ready = isAuthConfigured();
+  return (
+    <AuthShell
+      title={ready ? '회원가입' : '회원가입 준비 중'}
+      preparing="회원가입 연결 설정이 필요합니다."
+    >
+      <p className="lead">이메일로 가입한 뒤 메일 확인을 마치면 로그인할 수 있습니다.</p>
+      <SignupForm />
+    </AuthShell>
+  );
 }
