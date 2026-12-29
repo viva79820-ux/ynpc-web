@@ -1,5 +1,5 @@
 import LegacyPage from '../components/legacy-page';
-import { homeBody, homeJsonLd, readHome } from '../lib/legacy-html';
+import { applyPolicyFooter, homeBody, homeJsonLd, readHome } from '../lib/legacy-html';
 import { applyAccountHeader } from '../lib/session-page';
 
 export const metadata = {
@@ -21,7 +21,7 @@ export default async function HomePage() {
     <>
       <link rel="preload" href="/assets/repair.webp" as="image" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homeJsonLd(html) }} />
-      <LegacyPage html={await applyAccountHeader(homeBody(html))} script="/app.js" />
+      <LegacyPage html={await applyPolicyFooter(await applyAccountHeader(homeBody(html)))} script="/app.js" />
     </>
   );
 }
