@@ -11,6 +11,7 @@ import {
   validateProductDraft,
   visibleOfficeEquipmentValueFields,
 } from './product-validation';
+import { resizeShopProductPhoto } from './product-photo-resize';
 import styles from './page.module.css';
 
 const SECTIONS = PRODUCT_SECTIONS;
@@ -108,6 +109,10 @@ export default function ProductForm({ requestedId = '' }) {
   const [messageError, setMessageError] = useState(false);
   const [draftId, setDraftId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const preparingPhotoCountRef = useRef(0);
+  const mainPhotoPickRef = useRef(0);
+  const extraPhotoPickRef = useRef(0);
   const [savedMainPhotoRef, setSavedMainPhotoRef] = useState('');
   const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState([]);
   const [draftLoadState, setDraftLoadState] = useState(requestedId ? 'loading' : 'ready');
@@ -272,6 +277,26 @@ export default function ProductForm({ requestedId = '' }) {
     return { name: file.name, url: URL.createObjectURL(file), file, photoRef: '' };
   }
 
+  async function preparePhoto(file) {
+    if (!file || !file.type.startsWith('image/')) return null;
+    const resized = await resizeShopProductPhoto(file);
+    return readImage(resized);
+  }
+
+  function photoResizeMessage(error) {
+    return error?.code === 'SHOP_PHOTO_RESIZE' ? error.message : '사진을 줄이지 못했습니다.';
+  }
+
+  function beginPreparingPhoto() {
+    preparingPhotoCountRef.current += 1;
+    setPreparingPhoto(true);
+  }
+
+  function endPreparingPhoto() {
+    preparingPhotoCountRef.current = Math.max(0, preparingPhotoCountRef.current - 1);
+    if (preparingPhotoCountRef.current === 0) setPreparingPhoto(false);
+  }
+
   function uploadMessage(status, body) {
     if (status === 401) return '로그인이 필요합니다.';
     if (status === 403) return '직원만 사진을 올릴 수 있습니다.';
@@ -280,8 +305,9 @@ export default function ProductForm({ requestedId = '' }) {
   }
 
   async function uploadPhotoFile(file) {
+    const resized = await resizeShopProductPhoto(file);
     const data = new FormData();
-    data.append('file', file);
+    data.append('file', resized);
     const response = await fetch('/api/staff/products/photos', { method: 'POST', body: data });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || !body?.ok || !body.photoRef) {
@@ -331,20 +357,65 @@ export default function ProductForm({ requestedId = '' }) {
     return { mainPhotoRef: nextMainRef, extraPhotoRefs: nextExtraRefs };
   }
 
-  function onMainFile(event) {
-    const photo = readImage(event.target.files?.[0]);
+  async function onMainFile(event) {
+    const file = event.target.files?.[0];
     event.target.value = '';
-    if (!photo) return;
-    setMainPhoto((prev) => {
-      if (prev?.url) URL.revokeObjectURL(prev.url);
-      return photo;
-    });
+    if (!file || !file.type.startsWith('image/')) return;
+    const token = mainPhotoPickRef.current + 1;
+    mainPhotoPickRef.current = token;
+    beginPreparingPhoto();
+    setMessageError(false);
+    setMessage('사진을 줄이는 중입니다.');
+    try {
+      const photo = await preparePhoto(file);
+      if (token !== mainPhotoPickRef.current || !photo) return;
+      setMainPhoto((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url);
+        return photo;
+      });
+      setMessage('필수 항목을 채우면 판매를 시작할 수 있습니다.');
+    } catch (error) {
+      if (token !== mainPhotoPickRef.current) return;
+      setMessageError(true);
+      setMessage(photoResizeMessage(error));
+    } finally {
+      endPreparingPhoto();
+    }
   }
 
-  function onExtraFiles(event) {
-    const files = [...(event.target.files || [])].map(readImage).filter(Boolean);
+  async function onExtraFiles(event) {
+    const files = [...(event.target.files || [])].filter((file) => file?.type.startsWith('image/'));
     event.target.value = '';
-    if (files.length) setExtraPhotos((prev) => [...prev, ...files]);
+    if (!files.length) return;
+    const token = extraPhotoPickRef.current + 1;
+    extraPhotoPickRef.current = token;
+    beginPreparingPhoto();
+    setMessageError(false);
+    setMessage('사진을 줄이는 중입니다.');
+    const prepared = [];
+    try {
+      for (const file of files) {
+        prepared.push(await preparePhoto(file));
+      }
+      if (token !== extraPhotoPickRef.current) {
+        prepared.forEach((photo) => photo?.url && URL.revokeObjectURL(photo.url));
+        return;
+      }
+      const photos = prepared.filter(Boolean);
+      if (photos.length) setExtraPhotos((prev) => [...prev, ...photos]);
+      setMessage('필수 항목을 채우면 판매를 시작할 수 있습니다.');
+    } catch (error) {
+      if (token !== extraPhotoPickRef.current) {
+        prepared.forEach((photo) => photo?.url && URL.revokeObjectURL(photo.url));
+        return;
+      }
+      const photos = prepared.filter(Boolean);
+      if (photos.length) setExtraPhotos((prev) => [...prev, ...photos]);
+      setMessageError(true);
+      setMessage(photoResizeMessage(error));
+    } finally {
+      endPreparingPhoto();
+    }
   }
 
   function removeExtra(index) {
@@ -421,6 +492,11 @@ export default function ProductForm({ requestedId = '' }) {
       setMessage(draftLoadError || '초안을 불러온 뒤에 저장할 수 있습니다.');
       return '';
     }
+    if (preparingPhoto) {
+      setMessageError(true);
+      setMessage('사진을 줄이는 중입니다.');
+      return '';
+    }
     const invalidNumbers = [price, stock, shipAmount, islandFee, returnFee, exchangeFee]
       .concat(options.flatMap((row) => [row?.extra, row?.stock]))
       .some((value) => {
@@ -463,7 +539,11 @@ export default function ProductForm({ requestedId = '' }) {
       return body.product.id;
     } catch (error) {
       setMessageError(true);
-      setMessage(typeof error?.status === 'number' ? error.message : '임시저장하지 못했습니다.');
+      setMessage(
+        typeof error?.status === 'number' || error?.code === 'SHOP_PHOTO_RESIZE'
+          ? error.message
+          : '임시저장하지 못했습니다.',
+      );
       return '';
     } finally {
       setSaving(false);
@@ -1275,11 +1355,11 @@ export default function ProductForm({ requestedId = '' }) {
                     type="button"
                     className={styles.btnLine}
                     onClick={saveDraft}
-                    disabled={saving || draftLoadState !== 'ready'}
+                    disabled={saving || preparingPhoto || draftLoadState !== 'ready'}
                   >
                     임시저장
                   </button>
-                  <button className={styles.btn} type="submit" disabled={saving || draftLoadState !== 'ready'}>
+                  <button className={styles.btn} type="submit" disabled={saving || preparingPhoto || draftLoadState !== 'ready'}>
                     판매 시작
                   </button>
                 </div>
