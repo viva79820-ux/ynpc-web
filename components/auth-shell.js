@@ -3,7 +3,7 @@ import LegacyScript from './legacy-script';
 import { readHome, requestSiteChrome } from '../lib/legacy-html';
 import { isAuthConfigured } from '../lib/auth-config';
 
-export default async function AuthShell({ title, preparing, children, ready }) {
+export default async function AuthShell({ title, preparing, children, ready, after }) {
   await connection();
   const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header.replaceAll('href="/#top"', 'href="/"');
@@ -20,6 +20,7 @@ export default async function AuthShell({ title, preparing, children, ready }) {
             <a className="btn" href="tel:01047882336">전화 상담 010-4788-2336</a>
           </>
         )}
+        {after}
       </main>
       <div dangerouslySetInnerHTML={{ __html: chrome.footer + chrome.phone }} />
       <LegacyScript src="/app.js" />

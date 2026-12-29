@@ -1,0 +1,9 @@
+.policy-meta { margin: 0 0 20px; color: #51647c; }
+.policy-body { max-width: 760px; }
+.policy-body p {
+  margin: 0 0 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.auth-page .policy-links { margin: 20px 0 0; }
