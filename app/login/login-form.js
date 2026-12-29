@@ -56,7 +56,7 @@ export default function LoginForm({ verified }) {
       return;
     }
     setError(false);
-    setMessage('인증 메일을 다시 보냈습니다. 메일함을 확인해 주세요.');
+    setMessage('요청을 처리했습니다. 안내 메일이 도착하면 메일함에서 확인해 주세요.');
     setPending(false);
   }
 
@@ -94,6 +94,7 @@ export default function LoginForm({ verified }) {
       ) : null}
       <p className={'auth-status' + (error ? ' is-error' : '')} role="status">{message}</p>
       <p className="auth-switch">계정이 없으면 <a href="/signup">회원가입</a></p>
+      <p className="auth-switch"><a href="/forgot-password">비밀번호 재설정</a></p>
     </form>
   );
 }
