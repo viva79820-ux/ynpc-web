@@ -72,6 +72,12 @@ function loadedProductMessage(status) {
   return '임시저장 초안을 불러왔습니다.';
 }
 
+function SavedPhotoThumb({ src, alt, missingText }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <span className={styles.missingPhoto}>{missingText}</span>;
+  return <img alt={alt} src={src} onError={() => setMissing(true)} />;
+}
+
 export default function ProductForm({ requestedId = '' }) {
   const photosRef = useRef({ main: null, extra: [] });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -946,9 +952,17 @@ export default function ProductForm({ requestedId = '' }) {
                       대표 이미지<i className={styles.req}>*</i>
                     </span>
                     <div>
-                      <label className={`${styles.up} ${mainPhoto ? styles.upOn : ''}`}>
+                      <label
+                        className={`${styles.up} ${mainPhoto || savedMainPhotoRef ? styles.upOn : ''}`}
+                      >
                         {mainPhoto ? (
                           <img alt="선택한 대표 이미지 미리보기" src={mainPhoto.url} />
+                        ) : savedMainPhotoRef && draftId ? (
+                          <SavedPhotoThumb
+                            src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/0`}
+                            alt="저장된 대표 이미지 미리보기"
+                            missingText="저장된 대표 사진을 찾을 수 없습니다."
+                          />
                         ) : (
                           <>
                             +
@@ -971,27 +985,31 @@ export default function ProductForm({ requestedId = '' }) {
                         </button>
                       ) : null}
                       <p className={styles.hint}>정사각형 사진을 권장합니다. 목록과 상세 화면 맨 앞에 나옵니다.</p>
-                      {savedMainPhotoRef ? (
-                        <p className={styles.hint}>저장된 대표 사진 참조: {savedMainPhotoRef}</p>
-                      ) : null}
                       {mainPhoto && !mainPhoto.photoRef ? (
                         <p className={styles.hint}>저장하면 이 대표 사진을 올립니다.</p>
-                      ) : null}
-                      {mainPhoto?.photoRef ? (
-                        <p className={styles.hint}>올린 대표 사진 참조: {mainPhoto.photoRef}</p>
                       ) : null}
                     </div>
                   </div>
                   <div className={styles.field}>
                     <span className={styles.label}>추가 이미지</span>
                     <div className={styles.uploads}>
-                      {savedExtraPhotoRefs
-                        .filter((photoRef) => !extraPhotos.some((photo) => photo.photoRef === photoRef))
-                        .map((photoRef) => (
-                          <p key={photoRef} className={styles.hint}>
-                            저장된 추가 사진 참조: {photoRef}
-                          </p>
-                        ))}
+                      {savedExtraPhotoRefs.map((photoRef, extraIndex) =>
+                        extraPhotos.some((photo) => photo.photoRef === photoRef) ? null : (
+                          <div key={photoRef}>
+                            <div className={`${styles.up} ${styles.upOn}`}>
+                              {draftId ? (
+                                <SavedPhotoThumb
+                                  src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/${extraIndex + 1}`}
+                                  alt={`저장된 추가 이미지 ${extraIndex + 1} 미리보기`}
+                                  missingText="저장된 추가 사진을 찾을 수 없습니다."
+                                />
+                              ) : (
+                                <span className={styles.missingPhoto}>저장된 추가 사진을 찾을 수 없습니다.</span>
+                              )}
+                            </div>
+                          </div>
+                        ),
+                      )}
                       {extraPhotos.map((photo, index) => (
                         <div key={photo.url}>
                           <div className={`${styles.up} ${styles.upOn}`}>
@@ -1000,11 +1018,9 @@ export default function ProductForm({ requestedId = '' }) {
                           <button type="button" className={styles.remove} onClick={() => removeExtra(index)}>
                             삭제
                           </button>
-                          <p className={styles.hint}>
-                            {photo.photoRef
-                              ? `올린 추가 사진 참조: ${photo.photoRef}`
-                              : '저장하면 이 추가 사진을 올립니다.'}
-                          </p>
+                          {photo.photoRef ? null : (
+                            <p className={styles.hint}>저장하면 이 추가 사진을 올립니다.</p>
+                          )}
                         </div>
                       ))}
                       <label className={styles.up}>

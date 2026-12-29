@@ -55,3 +55,8 @@ export function savedStockMatches(product, stock) {
   if (stock === 'available') return product.totalStock != null && product.totalStock > 0;
   return false;
 }
+
+export function savedStatusMatches(product, status) {
+  if (status === 'all') return true;
+  return product.status === status;
+}
