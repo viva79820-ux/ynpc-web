@@ -2,7 +2,9 @@
 -- Amounts are whole won. NULL means not entered; 0 means zero won or zero stock.
 -- Option products use the sum of option stock as total stock. Product stock_qty
 -- stays NULL while use_options is true.
--- Notice columns follow the current staff form labels, not the FTC field list.
+-- Notice columns follow the 816497f staff form: notice item, import/portable
+-- conditions, and office-equipment disclosure values. Other notice items are
+-- stored as 'other' without guessed fields.
 -- Photo refs are stored as text. File existence and path format are checked by
 -- the server after photo storage is chosen.
 -- The 9007199254740991 cap follows the current staff number check. The final
@@ -38,16 +40,28 @@ create table public.shop_products (
   kc_no text not null default '',
   energy_status text check (energy_status is null or energy_status in ('yes', 'no')),
   energy_grade text not null default '',
-  notice_name_model text not null default '',
-  notice_kc text not null default '',
-  notice_power text not null default '',
-  notice_release text not null default '',
-  notice_maker text not null default '',
-  notice_origin text not null default '',
-  notice_size_weight text not null default '',
-  notice_specs text not null default '',
+  notice_item text check (notice_item is null or notice_item in ('office', 'other')),
+  imported text check (imported is null or imported in ('yes', 'no')),
+  parallel_import text check (parallel_import is null or parallel_import in ('yes', 'no')),
+  portable text check (portable is null or portable in ('yes', 'no')),
+  notice_product_name text not null default '',
+  notice_model_name text not null default '',
+  notice_kc_mark text not null default '',
+  notice_kc_identifier text not null default '',
+  notice_kc_exempt text not null default '',
+  notice_rated_voltage text not null default '',
+  notice_power_consumption text not null default '',
+  notice_energy_grade text not null default '',
+  notice_release_year_month text not null default '',
+  notice_manufacturer text not null default '',
+  notice_importer text not null default '',
+  notice_parallel_import text not null default '',
+  notice_country text not null default '',
+  notice_size text not null default '',
+  notice_weight text not null default '',
+  notice_main_specs text not null default '',
   notice_warranty text not null default '',
-  notice_as text not null default '',
+  notice_as_manager_phone text not null default '',
   ship_fee_type text check (ship_fee_type is null or ship_fee_type in ('free', 'paid')),
   ship_amount_won bigint check (
     ship_amount_won is null or (ship_amount_won >= 0 and ship_amount_won <= 9007199254740991)
@@ -196,16 +210,30 @@ begin
      or (p.kc_status = 'target' and nullif(btrim(p.kc_no), '') is null)
      or p.energy_status is null
      or (p.energy_status = 'yes' and nullif(btrim(p.energy_grade), '') is null)
-     or nullif(btrim(p.notice_name_model), '') is null
-     or nullif(btrim(p.notice_kc), '') is null
-     or nullif(btrim(p.notice_power), '') is null
-     or nullif(btrim(p.notice_release), '') is null
-     or nullif(btrim(p.notice_maker), '') is null
-     or nullif(btrim(p.notice_origin), '') is null
-     or nullif(btrim(p.notice_size_weight), '') is null
-     or nullif(btrim(p.notice_specs), '') is null
+     or p.notice_item is distinct from 'office'
+     or p.imported is null
+     or p.portable is null
+     or (p.imported = 'yes' and p.parallel_import is null)
+     or nullif(btrim(p.notice_product_name), '') is null
+     or nullif(btrim(p.notice_model_name), '') is null
+     or nullif(btrim(p.notice_rated_voltage), '') is null
+     or nullif(btrim(p.notice_power_consumption), '') is null
+     or nullif(btrim(p.notice_release_year_month), '') is null
+     or nullif(btrim(p.notice_manufacturer), '') is null
+     or nullif(btrim(p.notice_country), '') is null
+     or nullif(btrim(p.notice_size), '') is null
+     or nullif(btrim(p.notice_main_specs), '') is null
      or nullif(btrim(p.notice_warranty), '') is null
-     or nullif(btrim(p.notice_as), '') is null
+     or nullif(btrim(p.notice_as_manager_phone), '') is null
+     or (p.kc_status = 'target' and nullif(btrim(p.notice_kc_mark), '') is null)
+     or (p.kc_status = 'exempt' and nullif(btrim(p.notice_kc_exempt), '') is null)
+     or (p.energy_status = 'yes' and nullif(btrim(p.notice_energy_grade), '') is null)
+     or (
+       p.imported = 'yes'
+       and p.parallel_import = 'no'
+       and nullif(btrim(p.notice_importer), '') is null
+     )
+     or (p.portable = 'yes' and nullif(btrim(p.notice_weight), '') is null)
      or p.ship_fee_type is null
      or p.ship_method is null
      or (p.ship_fee_type = 'paid' and p.ship_amount_won is null)
@@ -384,16 +412,28 @@ select
   p.kc_no,
   p.energy_status,
   p.energy_grade,
-  p.notice_name_model,
-  p.notice_kc,
-  p.notice_power,
-  p.notice_release,
-  p.notice_maker,
-  p.notice_origin,
-  p.notice_size_weight,
-  p.notice_specs,
+  p.notice_item,
+  p.imported,
+  p.parallel_import,
+  p.portable,
+  p.notice_product_name,
+  p.notice_model_name,
+  p.notice_kc_mark,
+  p.notice_kc_identifier,
+  p.notice_kc_exempt,
+  p.notice_rated_voltage,
+  p.notice_power_consumption,
+  p.notice_energy_grade,
+  p.notice_release_year_month,
+  p.notice_manufacturer,
+  p.notice_importer,
+  p.notice_parallel_import,
+  p.notice_country,
+  p.notice_size,
+  p.notice_weight,
+  p.notice_main_specs,
   p.notice_warranty,
-  p.notice_as,
+  p.notice_as_manager_phone,
   p.ship_fee_type,
   p.ship_amount_won,
   p.island_fee_won,
