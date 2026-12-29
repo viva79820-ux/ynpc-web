@@ -2,7 +2,6 @@
 .env*
 .auth-test/
 .shop-photos/
-policy/*.json
 node_modules/
 .DS_Store
 Thumbs.db
