@@ -180,6 +180,34 @@
   opacity: 0.6;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.list .copy {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #cdd8e7;
+  background: #fff;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #0a2040;
+  white-space: nowrap;
+}
+
+.list .copy:hover:not(:disabled) {
+  border-color: #0859df;
+  color: #0859df;
+}
+
+.list .copy:disabled {
+  opacity: 0.6;
+}
+
 .empty {
   background: #fff;
   border: 1px solid #dee6f1;
@@ -239,6 +267,10 @@
   .table td:first-child {
     display: block;
     padding-bottom: 8px;
+  }
+
+  .actions {
+    justify-content: flex-end;
   }
 
   .table td:first-child::before {
