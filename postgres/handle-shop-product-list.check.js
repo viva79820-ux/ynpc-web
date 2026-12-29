@@ -1,5 +1,6 @@
 import { handleShopProductList } from './handle-shop-product-list.js';
 import { toStaffListProduct, savedStockMatches, savedStatusMatches } from '../app/staff/products/_list/saved-product.js';
+import { productMatches } from '../app/shop/_grid/products.js';
 
 const results = [];
 
@@ -86,6 +87,46 @@ record('stopped status stays 판매 중지', stopped.statusLabel === '판매 중
 record('stopped matches 판매 중지 filter', savedStatusMatches(stopped, 'stopped') === true);
 record('stopped does not match 임시저장 filter', savedStatusMatches(stopped, 'draft') === false);
 
+const namedDraft = toStaffListProduct({
+  id: '55555555-5555-4555-8555-555555555555',
+  status: 'draft',
+  category: '조립PC',
+  name: '사양 없는 초안',
+  model_name: '',
+  notice_model_name: '',
+  notice_main_specs: '',
+  price_won: null,
+  total_stock: null,
+  sold_out: false,
+});
+record('draft without spec keeps empty search spec', namedDraft.spec === '');
+record('draft without spec still matches name search', productMatches(namedDraft, 'all', '사양 없는') === true);
+
+const modeled = toStaffListProduct({
+  id: '66666666-6666-4666-8666-666666666666',
+  status: 'on_sale',
+  category: '조립PC',
+  name: '검색용 조립PC',
+  model_name: 'YN-MODEL-77',
+  notice_model_name: 'YN-NOTICE-77',
+  notice_main_specs: '라이젠 검색사양',
+  price_won: 100000,
+  total_stock: 2,
+  sold_out: false,
+});
+record('staff list spec includes model name', modeled.spec.includes('YN-MODEL-77'));
+record('staff list spec includes notice model name', modeled.spec.includes('YN-NOTICE-77'));
+record('staff list spec includes main specs', modeled.spec.includes('라이젠 검색사양'));
+record('name search still matches modeled product', productMatches(modeled, 'all', '검색용') === true);
+record('model search matches modeled product', productMatches(modeled, 'all', 'YN-MODEL-77') === true);
+record('notice model search matches modeled product', productMatches(modeled, 'all', 'YN-NOTICE-77') === true);
+record('spec search matches modeled product', productMatches(modeled, 'all', '검색사양') === true);
+record(
+  'model search combines with category',
+  productMatches(modeled, 'assembled', 'YN-MODEL-77') === true &&
+    productMatches(modeled, 'used', 'YN-MODEL-77') === false,
+);
+
 let requireCalls = 0;
 const blockedPool = fakePool(async () => {
   throw new Error('blocked list must not query');
@@ -116,6 +157,9 @@ const staffPool = fakePool(async () => ({
       status: 'draft',
       category: '조립PC',
       name: '미입력 초안',
+      model_name: 'YN-DRAFT-1',
+      notice_model_name: '',
+      notice_main_specs: '초안 사양',
       price_won: null,
       use_options: false,
       total_stock: null,
@@ -131,6 +175,8 @@ const staff = await handleShopProductList({
 });
 record('staff list is 200', staff.status === 200 && staff.body?.ok === true);
 record('staff list returns saved row', staff.body?.products?.[0]?.name === '미입력 초안');
+record('staff list returns model name', staff.body?.products?.[0]?.model_name === 'YN-DRAFT-1');
+record('staff list returns main specs', staff.body?.products?.[0]?.notice_main_specs === '초안 사양');
 record('staff list omits HTML', staff.body?.products?.[0]?.detail_html === undefined);
 record('staff list releases connection', staffPool.releases() === 1);
 record('staff check ran', requireCalls === 1);

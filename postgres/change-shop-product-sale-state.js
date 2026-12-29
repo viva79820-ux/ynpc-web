@@ -14,6 +14,16 @@ function rowsOf(result) {
   throw new Error('DB 실행기 결과를 읽을 수 없습니다.');
 }
 
+function saleNotReadyMessage(noticeItem) {
+  if (noticeItem == null || noticeItem === '') {
+    return '고시 품목을 선택하지 않아 판매를 시작할 수 없습니다.';
+  }
+  if (noticeItem !== 'office') {
+    return '현재 등록 폼에서 지원하지 않는 고시 품목이라 판매를 시작할 수 없습니다.';
+  }
+  return '필수 항목이 비어 판매를 시작할 수 없습니다.';
+}
+
 async function readSaleState(query, productId) {
   const rows = rowsOf(
     await query(
@@ -34,11 +44,12 @@ export async function changeShopProductSaleState(query, { id, nextStatus, photoE
     fail('SHOP_SALE_INVALID', '판매 상태가 올바르지 않습니다.');
   }
 
+  let lockedNoticeItem;
   await query('BEGIN');
   try {
     const locked = rowsOf(
       await query(
-        `select id, status, main_photo_ref
+        `select id, status, main_photo_ref, notice_item
          from public.shop_products
          where id = $1
          for update`,
@@ -47,6 +58,7 @@ export async function changeShopProductSaleState(query, { id, nextStatus, photoE
     );
     const current = locked[0];
     if (!current) fail('SHOP_SALE_MISSING', '상품이 없습니다.');
+    lockedNoticeItem = current.notice_item;
 
     if (nextStatus === 'on_sale') {
       if (typeof photoExists !== 'function' || !(await photoExists(current.main_photo_ref))) {
@@ -61,7 +73,7 @@ export async function changeShopProductSaleState(query, { id, nextStatus, photoE
         ),
       );
       if (!readyRows[0]?.ready) {
-        fail('SHOP_SALE_NOT_READY', '필수 항목이 비어 판매를 시작할 수 없습니다.');
+        fail('SHOP_SALE_NOT_READY', saleNotReadyMessage(current.notice_item));
       }
       if (current.status !== 'on_sale') {
         await query(`update public.shop_products set status = 'on_sale' where id = $1`, [id]);
@@ -82,7 +94,7 @@ export async function changeShopProductSaleState(query, { id, nextStatus, photoE
       // 연결이 이미 끊긴 경우에는 원래 오류를 그대로 돌려준다.
     }
     if (error?.code === '23514') {
-      fail('SHOP_SALE_NOT_READY', '필수 항목이 비어 판매를 시작할 수 없습니다.');
+      fail('SHOP_SALE_NOT_READY', saleNotReadyMessage(lockedNoticeItem));
     }
     throw error;
   }
