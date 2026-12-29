@@ -1,10 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './detail.module.css';
-import { formatWon, productTotal } from '../white-pc';
+import { formatWon, relatedSampleProducts, sampleTotal } from './sample';
 
 const TEL = 'tel:01047882336';
+const PHOTOS = [
+  { id: 'front', label: '대표 사진' },
+  { id: 'side', label: '측면 사진' },
+  { id: 'back', label: '후면 사진' },
+];
 
 function ConsultLink({ className }) {
   return (
@@ -14,28 +19,89 @@ function ConsultLink({ className }) {
   );
 }
 
+function ProductPhoto({ src, alt, className, onFail }) {
+  const [failed, setFailed] = useState(!src);
+  const imgRef = useRef(null);
+
+  function markFailed() {
+    setFailed(true);
+    if (onFail) onFail();
+  }
+
+  useEffect(() => {
+    setFailed(!src);
+  }, [src]);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) markFailed();
+  }, [src]);
+
+  if (!src || failed) return <div className={styles.ph}>상품 사진 없음</div>;
+  return (
+    <img
+      ref={imgRef}
+      className={className}
+      src={src}
+      alt={alt}
+      onError={markFailed}
+    />
+  );
+}
+
+function optionStock(option) {
+  return Number.isSafeInteger(option?.stock) ? option.stock : null;
+}
+
+function optionSoldOut(option) {
+  return optionStock(option) === 0;
+}
+
+function optionChoiceLabel(option) {
+  const stock = optionStock(option);
+  if (stock == null) return option.label;
+  if (stock === 0) return option.label + ' (품절)';
+  return option.label + ' (재고 ' + stock + ')';
+}
+
 function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
+  if (!product.options.length) {
+    return (
+      <div className={styles.opt}>
+        <p className={styles.lab}>옵션</p>
+        <p className={styles.empty}>옵션 정보가 없습니다.</p>
+      </div>
+    );
+  }
+
   const option = product.options.find((item) => item.id === optionId);
   const extra = option ? option.extra : 0;
-  const line = productTotal(product.price, extra, qty, optionId);
+  const line = sampleTotal(product.price, extra, qty, optionId);
+  const stock = optionStock(option);
+  const atMax = stock != null && qty >= stock;
 
   return (
     <div className={styles.opt}>
       <label className={styles.lab} htmlFor={selectId}>
         옵션 선택 <i>필수</i>
       </label>
-      <select id={selectId} value={optionId} onChange={(event) => onOption(event.target.value)}>
+      <select
+        id={selectId}
+        value={optionId}
+        onChange={(event) => onOption(event.target.value)}
+        disabled={product.soldOut}
+      >
         <option value="">옵션을 선택해 주세요</option>
         {product.options.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.label}
+          <option key={item.id} value={item.id} disabled={optionSoldOut(item)}>
+            {optionChoiceLabel(item)}
           </option>
         ))}
       </select>
       {option ? (
         <div className={styles.pick}>
           <div className={styles.pickTop}>
-            <span>{option.label}</span>
+            <span>{optionChoiceLabel(option)}</span>
             <button type="button" onClick={() => onOption('')}>
               삭제
             </button>
@@ -46,7 +112,12 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
                 −
               </button>
               <output>{qty}</output>
-              <button type="button" aria-label="수량 늘리기" onClick={() => onQty(qty + 1)}>
+              <button
+                type="button"
+                aria-label="수량 늘리기"
+                onClick={() => onQty(qty + 1)}
+                disabled={atMax}
+              >
                 +
               </button>
             </div>
@@ -58,25 +129,44 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc }) {
+export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoSrc, relatedProducts }) {
+  const gallery = Array.isArray(photoSrcs);
+  const [photo, setPhoto] = useState('front');
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
   const [open, setOpen] = useState(false);
+  const gallerySrc = gallery ? photoSrcs[photoIndex] || photoSrcs[0] || null : null;
+  const hasPhoto = gallery
+    ? Boolean(gallerySrc)
+    : Boolean(product.hasPhoto && photoSrc && !photoFailed);
+  const showThumbs = gallery
+    ? photoSrcs.length > 1
+    : hasPhoto && product.photoThumbs !== false;
+  const hasOptions = product.options.length > 0;
+  const hasSpecs = product.specs.length > 0;
+  const related = relatedProducts || relatedSampleProducts(product.id);
+
   const option = product.options.find((item) => item.id === optionId);
-  const needOption = !optionId;
-  const total = useMemo(
-    () => productTotal(product.price, option ? option.extra : 0, qty, optionId),
-    [product.price, option, qty, optionId],
-  );
-  const totalText = needOption ? '옵션을 선택해 주세요' : formatWon(total);
+  const needOption = hasOptions && !optionId && !product.soldOut;
+  const total = useMemo(() => {
+    if (!hasOptions) return product.price;
+    return sampleTotal(product.price, option ? option.extra : 0, qty, optionId);
+  }, [hasOptions, product.price, option, qty, optionId]);
+  const totalText = product.soldOut ? '품절' : needOption ? '옵션을 선택해 주세요' : formatWon(total);
 
   function changeOption(next) {
+    const nextOption = product.options.find((item) => item.id === next);
+    if (next && optionSoldOut(nextOption)) return;
     setOptionId(next);
     setQty(1);
   }
 
   function changeQty(next) {
-    setQty(Math.max(1, next));
+    const stock = optionStock(option);
+    const capped = stock == null ? next : Math.min(next, stock);
+    setQty(Math.max(1, capped));
   }
 
   return (
@@ -88,20 +178,59 @@ export default function ShopDetail({ product, photoSrc }) {
         <div className={styles.top}>
           <div>
             <div className={styles.mainPic}>
-              <img src={photoSrc} alt={product.photoAlt} />
+              {gallery ? (
+                hasPhoto ? (
+                  <ProductPhoto src={gallerySrc} alt={product.photoAlt} />
+                ) : (
+                  <div className={styles.ph}>상품 사진 없음</div>
+                )
+              ) : hasPhoto && photo === 'front' ? (
+                <ProductPhoto src={photoSrc} alt={product.photoAlt} onFail={() => setPhotoFailed(true)} />
+              ) : hasPhoto ? (
+                <div className={styles.ph}>{photo === 'side' ? '본체 옆면 사진 자리' : '후면 단자 사진 자리'}</div>
+              ) : (
+                <div className={styles.ph}>상품 사진 없음</div>
+              )}
             </div>
-            <p className={styles.note}>{product.photoNote}</p>
+            {showThumbs ? (
+              <div className={styles.th} role="group" aria-label="상품 사진 선택">
+                {gallery
+                  ? photoSrcs.map((src, index) => (
+                      <button
+                        key={src}
+                        type="button"
+                        aria-pressed={photoIndex === index}
+                        aria-label={index === 0 ? '대표 사진' : '추가 사진 ' + index}
+                        onClick={() => setPhotoIndex(index)}
+                      >
+                        <ProductPhoto src={src} alt="" />
+                      </button>
+                    ))
+                  : PHOTOS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={photo === item.id}
+                        aria-label={item.label}
+                        onClick={() => setPhoto(item.id)}
+                      >
+                        {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
+                      </button>
+                    ))}
+              </div>
+            ) : null}
+            {product.photoNote ? <p className={styles.note}>{product.photoNote}</p> : null}
           </div>
           <div className={styles.info}>
             <span className={styles.cat}>{product.category}</span>
+            {product.soldOut ? <span className={styles.sold}>품절</span> : null}
             <h1>{product.name}</h1>
             <p className={styles.price}>
               {product.price.toLocaleString('ko-KR')}
               <small>원</small>
             </p>
             <dl className={styles.rows}>
-              <dt>재고</dt>
-              <dd>{product.stock}</dd>
+              {product.stock ? <><dt>재고</dt><dd>{product.stock}</dd></> : null}
               <dt>배송비</dt>
               <dd>
                 <b>{product.shippingFee}</b>
@@ -128,11 +257,13 @@ export default function ShopDetail({ product, photoSrc }) {
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
             </div>
-            <div className={styles.deposit}>
-              <p>{product.depositTitle}</p>
-              <p>{product.depositAccount}</p>
-              <p>{product.depositNote}</p>
-            </div>
+            {product.depositAccount ? (
+              <section className={styles.deposit} aria-label={product.depositTitle}>
+                <p><strong>{product.depositTitle}</strong></p>
+                <p>{product.depositAccount}</p>
+                <p>{product.depositNote}</p>
+              </section>
+            ) : null}
           </div>
         </div>
 
@@ -147,30 +278,44 @@ export default function ShopDetail({ product, photoSrc }) {
               <div className={open ? styles.foldOpen : styles.fold}>
                 <div className={styles.dHead}>
                   <h3>{product.detailTitle}</h3>
-                  <p>{product.detailLead}</p>
+                  {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
-                <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
-                {open ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
-                <p className={styles.band}>{product.detailBand}</p>
+                {gallery ? (
+                  photoSrcs[0] ? (
+                    <ProductPhoto className={styles.dImg} src={photoSrcs[0]} alt={product.photoAlt} />
+                  ) : null
+                ) : hasPhoto ? (
+                  <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
+                ) : null}
+                {open && product.detailAiNote ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
+                {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
+                {product.detailWrite ? <p className={styles.detailNote}>{product.detailWrite}</p> : null}
+                {product.detailHtml ? (
+                  <div className={styles.detailNote} dangerouslySetInnerHTML={{ __html: product.detailHtml }} />
+                ) : null}
                 <h2>본체 사양</h2>
-                <table className={styles.spec}>
-                  <tbody>
-                    {product.specs.map(([label, value]) => (
-                      <tr key={label}>
-                        <th>{label}</th>
-                        <td>{value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {open ? (
+                {hasSpecs ? (
+                  <table className={styles.spec}>
+                    <tbody>
+                      {product.specs.map(([label, value]) => (
+                        <tr key={label}>
+                          <th>{label}</th>
+                          <td>{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.empty}>사양 정보가 없습니다.</p>
+                )}
+                {open && product.installTitle ? (
                   <div className={styles.install}>
                     <h2>{product.installTitle}</h2>
                     <p>{product.installLead}</p>
                     <p>{product.installNote}</p>
                   </div>
                 ) : null}
-                {open ? <p className={styles.license}>{product.licenseNote}</p> : null}
+                {open && product.licenseNote ? <p className={styles.license}>{product.licenseNote}</p> : null}
               </div>
               <button
                 className={styles.expand}
@@ -227,11 +372,40 @@ export default function ShopDetail({ product, photoSrc }) {
             </div>
           </aside>
         </div>
+
+        <section className={styles.more} aria-labelledby="shop-related">
+          <h2 id="shop-related">
+            다른 구성 상품 {relatedProducts ? null : <span className={styles.ex}>예시</span>}
+          </h2>
+          <div className={styles.cards}>
+            {related.map((item) => (
+              <a key={item.id} className={styles.card} href={'/shop/' + item.id}>
+                <div className={styles.cardPic}>
+                  {item.photoSrc ? (
+                    <ProductPhoto src={item.photoSrc} alt="" />
+                  ) : item.hasPhoto && relatedPhotoSrc ? (
+                    <img src={relatedPhotoSrc} alt="" />
+                  ) : (
+                    <div className={styles.ph}>상품 사진 없음</div>
+                  )}
+                </div>
+                <div className={styles.cardBody}>
+                  <h3>{item.shortName}</h3>
+                  <p>
+                    {item.category}
+                    {item.soldOut ? <span className={styles.sold}>품절</span> : null}
+                  </p>
+                  <b>{formatWon(item.price)}</b>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       </main>
       <div className={styles.bar}>
         <div>
           <small>판매가</small>
-          <b>{formatWon(needOption ? product.price : total)}</b>
+          <b>{formatWon(hasOptions && !optionId ? product.price : total)}</b>
         </div>
         <ConsultLink className={styles.consult} />
       </div>

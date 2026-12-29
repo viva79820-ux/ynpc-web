@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const { supabaseUrl, publishableKey, shopUrl } = YNPC_CONFIG;
+const { supabaseUrl, publishableKey, shopUrl, casesSource } = YNPC_CONFIG;
+
+export const usePostgresCases = casesSource === 'postgres';
 
 export const categories = {
   assembly: '조립PC 출고', office: '사무실', academy: '학원', store: '매장 설치',
