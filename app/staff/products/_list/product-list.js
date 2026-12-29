@@ -26,6 +26,23 @@ export default function ProductList() {
   const [products, setProducts] = useState([]);
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState('');
+  const [stoppingId, setStoppingId] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  async function loadProducts() {
+    const response = await fetch('/api/staff/products', { cache: 'no-store' });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body?.ok || !Array.isArray(body.products)) {
+      setProducts([]);
+      setLoadError(listMessage(response.status));
+      setLoadState('error');
+      return false;
+    }
+    setProducts(body.products.map(toStaffListProduct));
+    setLoadError('');
+    setLoadState('ready');
+    return true;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +73,26 @@ export default function ProductList() {
     };
   }, []);
 
+  async function stopSale(id) {
+    setStoppingId(id);
+    setActionError('');
+    try {
+      const response = await fetch(`/api/staff/products/${encodeURIComponent(id)}/sale-stop`, {
+        method: 'POST',
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.ok || body.product?.status !== 'stopped') {
+        setActionError(body?.message || (response.status === 403 ? '직원만 판매를 중지할 수 있습니다.' : '판매를 중지하지 못했습니다.'));
+        return;
+      }
+      await loadProducts();
+    } catch {
+      setActionError('판매를 중지하지 못했습니다.');
+    } finally {
+      setStoppingId('');
+    }
+  }
+
   const visible = useMemo(
     () =>
       products.filter(
@@ -67,7 +104,8 @@ export default function ProductList() {
   return (
     <div className={styles.list}>
       <p className={styles.note}>
-        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 고객용 예시 상세로 연결하지 않습니다.
+        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중인 상품은 중지할 수 있습니다. 고객용
+        예시 상세로 연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -120,6 +158,11 @@ export default function ProductList() {
           {loadError}
         </p>
       ) : null}
+      {actionError ? (
+        <p className={styles.empty} aria-live="polite">
+          {actionError}
+        </p>
+      ) : null}
       {loadState === 'ready' && visible.length ? (
         <div className={styles.card}>
           <table className={styles.table}>
@@ -163,6 +206,15 @@ export default function ProductList() {
                       <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
                         계속 작성
                       </a>
+                    ) : product.status === 'on_sale' && product.id ? (
+                      <button
+                        type="button"
+                        className={styles.stop}
+                        disabled={stoppingId === product.id}
+                        onClick={() => stopSale(product.id)}
+                      >
+                        판매 중지
+                      </button>
                     ) : (
                       '연결 없음'
                     )}
