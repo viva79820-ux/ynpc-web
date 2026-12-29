@@ -7,6 +7,7 @@ const nextConfig = {
     '/staff/cases': ['./case-pages/staff-cases.html'],
     '/staff/cases/edit': ['./case-pages/staff-case-edit.html'],
     '/shop': ['./index.html'],
+    '/shop/[id]': ['./index.html'],
     '/login': ['./index.html'],
     '/signup': ['./index.html'],
   },
