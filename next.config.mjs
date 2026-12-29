@@ -11,6 +11,7 @@ const nextConfig = {
     '/signup': ['./index.html'],
     '/api/cases': ['./postgres/queries/public_installation_cases.sql'],
     '/api/cases/[id]': ['./postgres/queries/public_installation_cases.sql'],
+    '/api/cases/[id]/photos/[index]': ['./postgres/queries/public_installation_cases.sql'],
   },
 };
 
