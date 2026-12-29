@@ -47,12 +47,15 @@ function mockStore(entries, options = {}) {
     entries.map(([key, bytes]) => [key, Uint8Array.from(bytes)]),
   );
   const writes = [];
+  const reads = [];
   const failPaths = new Set(options.failPaths || []);
   return {
     files,
     writes,
+    reads,
     failPaths,
     readPhoto: async (photoPath) => {
+      reads.push(photoPath);
       const bytes = files.get(photoPath);
       return bytes ? Uint8Array.from(bytes) : null;
     },
@@ -235,6 +238,47 @@ record(
     && retry.copy.skipped.length === 3
     && retryQuery.calls.length === 1
     && sameBytes(failTarget.files.get(draftWebp), webp),
+);
+
+const otherCaseId = '66666666-6666-4666-8666-666666666666';
+const invalidCasePath = `${otherCaseId}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`;
+const invalidRows = [
+  {
+    id: publishedId,
+    status: 'published',
+    photo_paths: [publishedJpg, invalidCasePath],
+  },
+];
+const invalidSource = mockStore([
+  [publishedJpg, jpeg],
+  [invalidCasePath, jpeg],
+]);
+const invalidTarget = mockStore([]);
+const invalidQuery = mockQuery();
+const invalid = await runInstallationCaseLocalImport(
+  invalidQuery.query,
+  invalidRows,
+  storesOf(invalidSource, invalidTarget),
+);
+record(
+  'invalid path stops before DB registration',
+  invalid.ok === false
+    && invalid.imported === false
+    && invalid.reasons.includes('sourcePhoto')
+    && invalid.sourceCheck.invalidPath === 1
+    && invalidQuery.calls.length === 0,
+);
+record(
+  'invalid path is not passed to later comparison reads',
+  !invalidSource.reads.includes(invalidCasePath)
+    && !invalidTarget.reads.includes(invalidCasePath)
+    && invalidSource.reads.includes(publishedJpg)
+    && invalidTarget.reads.includes(publishedJpg),
+);
+record(
+  'invalid path is not copied to the target store',
+  !invalidTarget.files.has(invalidCasePath)
+    && sameBytes(invalidTarget.files.get(publishedJpg), jpeg),
 );
 
 let missingQueryFn = false;

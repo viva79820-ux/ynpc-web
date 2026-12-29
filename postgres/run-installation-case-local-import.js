@@ -1,5 +1,6 @@
 /** 사진 점검·복사·대상 확인이 끝난 뒤에만 사례 행을 등록한다. */
 
+import { isCasePhotoPath } from '../lib/installation-case-photo.js';
 import { checkInstallationCaseImportPhotos } from './check-installation-case-import-photos.js';
 import { copyInstallationCaseImportPhotos } from './copy-installation-case-import-photos.js';
 import { importInstallationCases } from './import-installation-cases.js';
@@ -22,6 +23,10 @@ function sameBytes(left, right) {
   return true;
 }
 
+function pathMatchesCase(photoPath, caseId) {
+  return isCasePhotoPath(photoPath) && String(photoPath).startsWith(`${caseId}/`);
+}
+
 function collectReasons(copy, targetCheck, targetMismatches) {
   const reasons = [];
   if (copy.check.issues.length) reasons.push('sourcePhoto');
@@ -39,6 +44,7 @@ async function compareTargetPhotos(rows, stores) {
     const paths = Array.isArray(row?.photo_paths) ? row.photo_paths : [];
     for (let index = 0; index < paths.length; index += 1) {
       const photoPath = paths[index];
+      if (!pathMatchesCase(photoPath, caseId)) continue;
       const sourceBytes = photoBytes(await stores.readSource(photoPath));
       const targetBytes = photoBytes(await stores.readTarget(photoPath));
       if (!sourceBytes || !targetBytes || !sameBytes(sourceBytes, targetBytes)) {
