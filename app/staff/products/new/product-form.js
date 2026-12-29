@@ -75,6 +75,9 @@ function loadedProductMessage(status) {
 export default function ProductForm({ requestedId = '' }) {
   const photosRef = useRef({ main: null, extra: [] });
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+  const menuCloseRef = useRef(null);
+  const menuWasOpen = useRef(false);
   const [category, setCategory] = useState('');
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -639,23 +642,74 @@ export default function ProductForm({ requestedId = '' }) {
     }
   }
 
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
+  function onCurrentMenu(event) {
+    event.preventDefault();
+    closeMenu();
+  }
+
+  useEffect(() => {
+    if (!menuOpen) {
+      if (menuWasOpen.current) menuBtnRef.current?.focus();
+      menuWasOpen.current = false;
+      return undefined;
+    }
+    menuWasOpen.current = true;
+    menuCloseRef.current?.focus();
+    function onKey(event) {
+      if (event.key === 'Escape') closeMenu();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   return (
     <div className={styles.page}>
       <div className={styles.app}>
         <aside className={`${styles.sb} ${menuOpen ? styles.sbOpen : ''}`} id="staff-menu">
-          <span className={styles.brand}>영남컴퓨터</span>
+          <button
+            type="button"
+            className={styles.menuClose}
+            ref={menuCloseRef}
+            aria-label="메뉴 닫기"
+            onClick={closeMenu}
+          >
+            닫기
+          </button>
+          <a className={styles.brand} href="/staff" onClick={closeMenu}>
+            영남컴퓨터
+          </a>
           <p className={styles.brandSub}>판매관리 · 초안</p>
           <nav aria-label="판매관리 메뉴">
+            <a className={styles.navItem} href="/staff" onClick={closeMenu}>
+              홈
+            </a>
             <h2>상품</h2>
-            <span className={styles.navItem}>상품 목록</span>
-            <span className={styles.navCurrent} aria-current="page">
+            <a className={styles.navItem} href="/staff/products" onClick={closeMenu}>
+              상품 목록
+            </a>
+            <a
+              className={styles.navCurrent}
+              href="/staff/products/new"
+              aria-current="page"
+              onClick={onCurrentMenu}
+            >
               상품 등록
-            </span>
-            <h2>판매</h2>
-            <span className={styles.navItem}>주문·배송</span>
-            <span className={styles.navItem}>취소·반품·교환</span>
+            </a>
+            <h2>홈페이지</h2>
+            <a className={styles.navItem} href="/staff/cases" onClick={closeMenu}>
+              시공사례 관리
+            </a>
             <h2>설정</h2>
-            <span className={styles.navItem}>판매 기준</span>
+            <a className={styles.navItem} href="/staff/sales-settings" onClick={closeMenu}>
+              판매 기준
+            </a>
+            <a className={styles.navItem} href="/shop" onClick={closeMenu}>
+              쇼핑
+            </a>
           </nav>
         </aside>
         <div>
@@ -663,10 +717,11 @@ export default function ProductForm({ requestedId = '' }) {
             <button
               type="button"
               className={styles.menuBtn}
+              ref={menuBtnRef}
               aria-label="메뉴 열기"
               aria-expanded={menuOpen}
               aria-controls="staff-menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpen(true)}
             >
               ☰
             </button>
