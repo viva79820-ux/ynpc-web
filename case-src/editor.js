@@ -1,6 +1,6 @@
 import {
   allowedImages, approvedProductUrl, caseTable, categories, isUuid, make,
-  maxFileBytes, maxPhotos, photoBucket, photoObjectUrl, statuses,
+  maxFileBytes, maxPhotos, photoBucket, photoObjectUrl, statuses, usePostgresCases,
 } from './shared.js';
 
 const columns = 'id,status,title,category,region,work_date,summary,customer_request,proposal,specs,process,result,photo_paths,related_product_url,consent_confirmed,redaction_confirmed,updated_at';
@@ -152,6 +152,44 @@ export async function mountEditor(client, panel) {
     feedback.textContent = '저장 중입니다.';
     const uploads = new Map();
     try {
+      if (usePostgresCases) {
+        if (status !== 'draft') {
+          feedback.textContent = '이 화면에서는 임시저장만 할 수 있습니다.';
+          return;
+        }
+        if (photos.some((item) => item.file)) {
+          feedback.textContent = '사진 올리기는 아직 연결하지 않았습니다.';
+          return;
+        }
+        const payload = { ...fields };
+        if (current?.id) payload.id = current.id;
+        const response = await fetch('/api/staff/cases/drafts', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          feedback.textContent = '로그인이 필요합니다.';
+          return;
+        }
+        if (response.status === 403) {
+          feedback.textContent = '직원만 저장할 수 있습니다.';
+          return;
+        }
+        if (!response.ok || !body?.ok || !body.case?.id) {
+          feedback.textContent = body?.message || '저장 결과를 확인하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+          return;
+        }
+        current = body.case;
+        const url = new URL(location.href);
+        url.searchParams.set('id', current.id);
+        history.replaceState(null, '', url);
+        panel.querySelector('h1').textContent = '시공사례 수정';
+        setState();
+        feedback.textContent = statuses.draft + ' 상태로 저장했습니다.';
+        return;
+      }
       if (!current) {
         const { data, error } = await client.from(caseTable)
           .insert({ ...fields, status: 'draft' }).select(columns).single();
@@ -206,28 +244,42 @@ export async function mountEditor(client, panel) {
       fail(['사례 주소를 확인해 주세요.']);
       return;
     }
-    const { data, error } = await client.from(caseTable).select(columns).eq('id', id).maybeSingle();
-    if (error || !data) {
-      fail(['시공사례를 열지 못했습니다. 목록으로 돌아가 주세요.']);
-      return;
+    let data = null;
+    if (usePostgresCases) {
+      const response = await fetch('/api/staff/cases/drafts/' + id, { cache: 'no-store' });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.ok || !body.case?.id) {
+        fail(['시공사례를 열지 못했습니다. 목록으로 돌아가 주세요.']);
+        return;
+      }
+      data = body.case;
+    } else {
+      const loaded = await client.from(caseTable).select(columns).eq('id', id).maybeSingle();
+      if (loaded.error || !loaded.data) {
+        fail(['시공사례를 열지 못했습니다. 목록으로 돌아가 주세요.']);
+        return;
+      }
+      data = loaded.data;
     }
     current = data;
     panel.querySelector('h1').textContent = '시공사례 수정';
     for (const name of fieldNames) form.namedItem(name).value = data[name] || '';
     form.consent_confirmed.checked = data.consent_confirmed;
     form.redaction_confirmed.checked = data.redaction_confirmed;
-    for (const spec of data.specs) addRow(spec);
-    const saved = data.photo_paths.map((path) => ({ path, url: '' }));
+    for (const spec of data.specs || []) addRow(spec);
+    const saved = (data.photo_paths || []).map((path) => ({ path, url: '' }));
     photos.push(...saved);
-    void Promise.all(saved.map(async (item) => {
-      const url = await photoObjectUrl(client, item.path).catch(() => '');
-      if (!photos.includes(item)) {
-        if (url) URL.revokeObjectURL(url);
-        return;
-      }
-      item.url = url;
-      if (!saving) refreshPhotos();
-    }));
+    if (!usePostgresCases) {
+      void Promise.all(saved.map(async (item) => {
+        const url = await photoObjectUrl(client, item.path).catch(() => '');
+        if (!photos.includes(item)) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        item.url = url;
+        if (!saving) refreshPhotos();
+      }));
+    }
   }
   if (!specs.children.length) addRow();
   unsetBusy();
@@ -255,6 +307,8 @@ export async function mountEditor(client, panel) {
       fail(['사진은 대표 사진을 포함해 최대 10장까지 등록할 수 있습니다.']);
     } else if (selected.some((file) => !allowedImages.includes(file.type) || file.size > maxFileBytes)) {
       fail(['5MB 이하 JPG, PNG 또는 WebP 사진을 선택해 주세요.']);
+    } else if (usePostgresCases) {
+      fail(['사진 올리기는 아직 연결하지 않았습니다.']);
     } else {
       alerts.hidden = true;
       photos.push(...selected.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
