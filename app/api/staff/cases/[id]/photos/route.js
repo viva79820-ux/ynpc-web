@@ -1,7 +1,6 @@
 import { authUnavailableResponse, isAuthConfigured } from '../../../../../../lib/auth-config.js';
 import { getAuthPool } from '../../../../../../lib/auth-pool.js';
 import {
-  casePhotoRoot,
   casesPreparingResponse,
   isPostgresCasePhotosConfigured,
   isPostgresCasesConfigured,
@@ -45,14 +44,13 @@ export async function POST(request, { params }) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { id } = await params;
-  const root = casePhotoRoot();
   const result = await handleInstallationCasePhotoUpload({
     requireStaff: async () => access,
     pool: getAuthPool(),
     headers: request.headers,
     id,
     bytes,
-    savePhoto: (caseId, photoBytes) => saveInstallationCasePhoto(caseId, photoBytes, root),
+    savePhoto: (caseId, photoBytes) => saveInstallationCasePhoto(caseId, photoBytes),
   });
   return Response.json(result.body, {
     status: result.status,

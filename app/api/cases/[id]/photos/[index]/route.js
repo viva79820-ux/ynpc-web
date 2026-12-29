@@ -1,5 +1,4 @@
 import {
-  casePhotoRoot,
   casesPreparingResponse,
   casesQuery,
   isPostgresCasePhotosConfigured,
@@ -12,7 +11,7 @@ export async function GET(request, { params }) {
   const { id, index } = await params;
   return handlePublicInstallationCasePhoto(
     casesQuery(),
-    createReadPhoto(casePhotoRoot()),
+    createReadPhoto(),
     request,
     id,
     index,
