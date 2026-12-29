@@ -1,5 +1,7 @@
 'use client';
 
+import StaffProfile from '../../../components/staff-profile';
+
 import { useEffect, useRef, useState } from 'react';
 import { formatNumber, parseWholeNumber } from '../products/new/product-validation';
 import styles from './page.module.css';
@@ -194,7 +196,7 @@ export default function SalesSettingsForm() {
             닫기
           </button>
           <span className={styles.brand}>영남컴퓨터</span>
-          <p className={styles.brandSub}>판매관리 · 초안</p>
+          <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
             <a className={styles.navItem} href="/staff">
               판매관리 홈
@@ -244,14 +246,11 @@ export default function SalesSettingsForm() {
               ☰
             </button>
             <a href="/shop">쇼핑몰 보기</a>
-            <span className={styles.who}>
-              직원 화면
-            </span>
+            <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>
             <div className={styles.hd}>
               <h1>판매 기준</h1>
-              <span className={styles.badge}>초안</span>
             </div>
             <p className={styles.note}>
               공통 판매 기준을 저장합니다. 이미 저장된 상품별 배송값은 바꾸지 않습니다. 제안값과 미정값은

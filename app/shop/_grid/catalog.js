@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import whitePcPhoto from '../[id]/white-pc.webp';
 import { CATEGORIES, SAMPLE_PRODUCTS, productMatches } from './products';
+import { WHITE_PC_ID } from '../white-pc';
 
 const SECTIONS = [
   { id: 'recommended', title: '추천 상품', pick: (product) => product.recommended },
@@ -13,7 +14,7 @@ const SECTIONS = [
 function CardPhoto({ product }) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef(null);
-  const showWhitePcPhoto = product.key === 'white-gaming';
+  const showWhitePcPhoto = product.key === 'white-gaming' || product.key === WHITE_PC_ID;
 
   useEffect(() => {
     setFailed(false);

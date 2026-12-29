@@ -126,7 +126,7 @@
   background: #17325a;
 }
 
-.navCurrent {
+.page .navCurrent {
   background: var(--b);
   color: #fff;
 }
@@ -610,13 +610,13 @@
   white-space: nowrap;
 }
 
-.btn {
+.page .btn {
   background: var(--b);
   color: #fff;
   border: 1px solid var(--b);
 }
 
-.btn:hover {
+.page .btn:hover {
   background: var(--bd);
   border-color: var(--bd);
 }

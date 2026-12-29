@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { authErrorMessage } from './auth-errors';
 
-export default function LoginForm({ verified }) {
+export default function LoginForm({ verified, account }) {
   const [message, setMessage] = useState(verified ? '이메일 확인이 끝났습니다. 로그인해 주세요.' : '');
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
 
   async function onSubmit(event) {
@@ -33,9 +32,7 @@ export default function LoginForm({ verified }) {
       setPending(false);
       return;
     }
-    setSignedIn(true);
-    setMessage('로그인했습니다.');
-    setPending(false);
+    window.location.replace('/login');
   }
 
   async function onResend() {
@@ -60,21 +57,15 @@ export default function LoginForm({ verified }) {
     setPending(false);
   }
 
-  async function onSignOut() {
-    setPending(true);
-    await authClient.signOut();
-    setSignedIn(false);
-    setError(false);
-    setMessage('로그아웃했습니다.');
-    setPending(false);
-  }
-
-  if (signedIn) {
+  if (account) {
     return (
       <div className="auth-card">
-        <p className="auth-status" role="status">{message}</p>
-        <p className="auth-switch"><a href="/mypage">마이페이지</a></p>
-        <button className="btn" type="button" onClick={onSignOut} disabled={pending}>로그아웃</button>
+        <p className="auth-status" role="status">로그인했습니다.</p>
+        {account.staff ? (
+          <p className="auth-switch"><a href="/staff/products/new">상품 등록</a></p>
+        ) : (
+          <p className="auth-switch"><a href="/mypage">마이페이지</a></p>
+        )}
       </div>
     );
   }

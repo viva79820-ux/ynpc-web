@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import StaffProfile from '../../components/staff-profile';
 import styles from './page.module.css';
 
 const NAV = [
@@ -79,7 +80,7 @@ export default function StaffShell({ current, title, children }) {
           <a className={styles.brand} href="/staff">
             영남컴퓨터
           </a>
-          <p className={styles.brandSub}>판매관리 · 초안</p>
+          <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
             {NAV.map((entry) =>
               entry.group ? (
@@ -119,14 +120,11 @@ export default function StaffShell({ current, title, children }) {
               ☰
             </button>
             <a href="/shop">쇼핑몰 보기</a>
-            <span className={styles.who}>
-              직원 화면
-            </span>
+            <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>
             <div className={styles.hd}>
               <h1>{title}</h1>
-              <span className={styles.badge}>초안</span>
             </div>
             {children}
           </main>

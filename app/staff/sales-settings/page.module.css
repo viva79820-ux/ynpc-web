@@ -344,7 +344,7 @@
   color: var(--red);
 }
 
-.btn {
+.page .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -359,7 +359,7 @@
   border: 1px solid var(--b);
 }
 
-.btn:hover {
+.page .btn:hover {
   background: var(--bd);
   border-color: var(--bd);
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import StaffProfile from '../../../../components/staff-profile';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OFFICE_EQUIPMENT_FIELDS, OFFICE_EQUIPMENT_NOTICE } from './disclosure-fields';
 import {
@@ -691,7 +693,7 @@ export default function ProductForm({ requestedId = '' }) {
           <a className={styles.brand} href="/staff" onClick={closeMenu}>
             영남컴퓨터
           </a>
-          <p className={styles.brandSub}>판매관리 · 초안</p>
+          <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
             <a className={styles.navItem} href="/staff" onClick={closeMenu}>
               홈
@@ -735,15 +737,13 @@ export default function ProductForm({ requestedId = '' }) {
               ☰
             </button>
             <a href="/shop">쇼핑몰 보기</a>
-            <span className={styles.who}>
-              직원 화면
-            </span>
+            <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>
             <div className={styles.hd}>
               <h1>{editingListedProduct ? '상품 수정' : '상품 등록'}</h1>
               <span className={styles.badge}>
-                {productStatus === 'on_sale' ? '판매 중' : productStatus === 'stopped' ? '판매 중지' : '초안'}
+                {productStatus === 'on_sale' ? '판매 중' : productStatus === 'stopped' ? '판매 중지' : draftId ? '임시저장' : '작성 중'}
               </span>
             </div>
             <p className={styles.note}>

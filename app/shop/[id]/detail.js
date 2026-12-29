@@ -230,6 +230,7 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
               <small>원</small>
             </p>
             <dl className={styles.rows}>
+              {product.stock ? <><dt>재고</dt><dd>{product.stock}</dd></> : null}
               <dt>배송비</dt>
               <dd>
                 <b>{product.shippingFee}</b>
@@ -256,6 +257,13 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
             </div>
+            {product.depositAccount ? (
+              <section className={styles.deposit} aria-label={product.depositTitle}>
+                <p><strong>{product.depositTitle}</strong></p>
+                <p>{product.depositAccount}</p>
+                <p>{product.depositNote}</p>
+              </section>
+            ) : null}
           </div>
         </div>
 

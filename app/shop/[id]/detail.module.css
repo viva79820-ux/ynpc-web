@@ -275,6 +275,19 @@
   filter: brightness(0.91);
 }
 
+.deposit {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #f4f8fe;
+  border-radius: 12px;
+  color: #0a2040;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.deposit p + p { margin-top: 4px; }
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;

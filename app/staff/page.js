@@ -12,7 +12,7 @@ const LINKS = [
   {
     href: '/staff/products/new',
     title: '상품 등록',
-    text: '상품명, 가격, 사진, 상세페이지를 입력하는 초안 화면입니다.',
+    text: '상품명, 가격, 사진, 상세페이지를 입력하고 판매를 시작합니다.',
     action: '상품 등록 열기',
   },
   {
@@ -30,13 +30,13 @@ const LINKS = [
   {
     href: '/staff/products',
     title: '상품 목록',
-    text: '예시 상품의 이름, 분류, 가격, 재고를 확인하는 초안 화면입니다.',
+    text: '저장된 상품의 분류, 가격, 재고와 판매 상태를 확인합니다.',
     action: '상품 목록 열기',
   },
   {
     href: '/staff/sales-settings',
     title: '판매 기준',
-    text: '기본 배송비, 배송 방법, 반품·교환비, A/S 안내를 입력하는 초안 화면입니다.',
+    text: '기본 배송비, 배송 방법, 반품·교환비, A/S 안내를 설정합니다.',
     action: '판매 기준 열기',
   },
 ];
@@ -46,9 +46,6 @@ export default async function StaffHomePage() {
   if (gate.kind !== 'ok') return <StaffGate kind={gate.kind} />;
   return (
     <StaffShell current="home" title="판매관리">
-      <p className={styles.note}>
-        로컬 화면 초안입니다. 실제 저장, 주문 처리는 연결하지 않았습니다.
-      </p>
       <div className={styles.grid}>
         {LINKS.map((item) => (
           <section className={styles.card} key={item.href}>

@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import AuthShell from '../../components/auth-shell';
 import { isAuthConfigured } from '../../lib/auth-config';
+import { confirmedAccount } from '../../lib/session-page';
 import LoginForm from './login-form';
 import './auth.css';
 
@@ -18,7 +19,7 @@ export default async function LoginPage({ searchParams }) {
       preparing="로그인 연결 설정이 필요합니다."
     >
       <p className="lead">이메일과 비밀번호로 로그인합니다.</p>
-      <LoginForm verified={params.verified === '1'} />
+      <LoginForm verified={params.verified === '1'} account={await confirmedAccount()} />
     </AuthShell>
   );
 }
