@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 import AuthShell from '../../components/auth-shell';
-import { isAuthConfigured } from '../../lib/auth-config';
+import { isAuthConfigured, isAuthMailReady } from '../../lib/auth-config';
 import SignupForm from './signup-form';
 import '../login/auth.css';
 
@@ -10,11 +10,12 @@ export const metadata = {
 
 export default async function SignupPage() {
   await connection();
-  const ready = isAuthConfigured();
+  const ready = isAuthConfigured() && isAuthMailReady();
   return (
     <AuthShell
       title={ready ? '회원가입' : '회원가입 준비 중'}
       preparing="회원가입 연결 설정이 필요합니다."
+      ready={ready}
     >
       <p className="lead">이메일로 가입한 뒤 메일 확인을 마치면 로그인할 수 있습니다.</p>
       <SignupForm />
