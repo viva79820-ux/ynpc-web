@@ -100,7 +100,7 @@ function normalizeSpecs(value) {
   }).filter((row) => row.name || row.description || row.quantity);
 }
 
-function normalizePhotoPaths(value, caseId) {
+export function normalizePhotoPaths(value, caseId) {
   if (value == null) return null;
   if (!Array.isArray(value)) fail('사진 참조가 올바르지 않습니다.');
   if (value.length > 10) fail('사진은 대표 사진을 포함해 최대 10장까지 등록합니다.');

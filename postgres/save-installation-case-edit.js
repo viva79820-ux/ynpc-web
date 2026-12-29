@@ -1,6 +1,9 @@
-/** 공개·비공개 시공사례 본문 수정. 상태·발행 시각·사진 참조는 유지한다. */
+/** 공개·비공개 시공사례 본문·사진 수정. 상태와 발행 시각은 유지한다. */
 
-import { normalizeInstallationCaseFields } from './save-installation-case-draft.js';
+import {
+  normalizeInstallationCaseFields,
+  normalizePhotoPaths,
+} from './save-installation-case-draft.js';
 
 const isUuid = (value) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value || '');
 
@@ -109,6 +112,18 @@ async function readSaved(query, caseId) {
   return staffCase(rows[0]);
 }
 
+async function requirePhotoFiles(photoPaths, photoExists) {
+  if (!photoPaths.length) return;
+  if (typeof photoExists !== 'function') {
+    fail('CASE_EDIT_PHOTOS', '사진 저장 설정이 필요합니다.');
+  }
+  for (const photoPath of photoPaths) {
+    if (!(await photoExists(photoPath))) {
+      fail('CASE_EDIT_NOT_READY', '저장된 사진이 없습니다.');
+    }
+  }
+}
+
 export async function saveInstallationCaseEdit(query, { id, input, photoExists } = {}) {
   if (typeof query !== 'function') fail('CASE_EDIT_INVALID', 'DB 실행기가 필요합니다.');
   if (!isUuid(id)) fail('CASE_EDIT_INVALID', '사례 ID가 올바르지 않습니다.');
@@ -140,7 +155,18 @@ export async function saveInstallationCaseEdit(query, { id, input, photoExists }
       fail('CASE_EDIT_INVALID', '공개·비공개 사례만 수정합니다.');
     }
 
-    const photoPaths = Array.isArray(current.photo_paths) ? current.photo_paths : [];
+    let photoPaths = Array.isArray(current.photo_paths) ? current.photo_paths : [];
+    if (fields.photoPaths != null) {
+      try {
+        photoPaths = normalizePhotoPaths(fields.photoPaths, id);
+      } catch (error) {
+        if (error?.code === 'CASE_DRAFT_INVALID') {
+          fail('CASE_EDIT_INVALID', error.message);
+        }
+        throw error;
+      }
+    }
+
     if (current.status === 'published') {
       if (!hasRequiredFields(fields)) {
         fail('CASE_EDIT_NOT_READY', '필수 항목이 비어 공개 사례를 저장할 수 없습니다.');
@@ -151,14 +177,9 @@ export async function saveInstallationCaseEdit(query, { id, input, photoExists }
       if (!photoPaths.length) {
         fail('CASE_EDIT_NOT_READY', '저장된 사진이 없습니다.');
       }
-      if (typeof photoExists !== 'function') {
-        fail('CASE_EDIT_PHOTOS', '사진 저장 설정이 필요합니다.');
-      }
-      for (const photoPath of photoPaths) {
-        if (!(await photoExists(photoPath))) {
-          fail('CASE_EDIT_NOT_READY', '저장된 사진이 없습니다.');
-        }
-      }
+      await requirePhotoFiles(photoPaths, photoExists);
+    } else if (fields.photoPaths != null) {
+      await requirePhotoFiles(photoPaths, photoExists);
     }
 
     await query(
@@ -175,8 +196,9 @@ export async function saveInstallationCaseEdit(query, { id, input, photoExists }
          result = $11,
          related_product_url = $12,
          consent_confirmed = $13,
-         redaction_confirmed = $14
-       where id = $1 and status = $15`,
+         redaction_confirmed = $14,
+         photo_paths = $15
+       where id = $1 and status = $16`,
       [
         id,
         fields.title,
@@ -192,6 +214,7 @@ export async function saveInstallationCaseEdit(query, { id, input, photoExists }
         fields.relatedProductUrl,
         fields.consentConfirmed,
         fields.redactionConfirmed,
+        photoPaths,
         current.status,
       ],
     );
@@ -201,7 +224,7 @@ export async function saveInstallationCaseEdit(query, { id, input, photoExists }
       fail('CASE_EDIT_INVALID', '공개 상태를 바꾸지 못했습니다.');
     }
     if (JSON.stringify(saved.photo_paths) !== JSON.stringify(photoPaths)) {
-      fail('CASE_EDIT_INVALID', '사진 참조를 유지하지 못했습니다.');
+      fail('CASE_EDIT_INVALID', '사진 참조를 저장하지 못했습니다.');
     }
     await query('COMMIT');
     return saved;

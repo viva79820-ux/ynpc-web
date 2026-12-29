@@ -65,7 +65,7 @@ export async function mountEditor(client, panel) {
   }
 
   function photosLocked() {
-    return Boolean(current && current.status !== 'draft');
+    return !usePostgresCases && Boolean(current && current.status !== 'draft');
   }
 
   function fillForm(data) {
@@ -285,10 +285,50 @@ export async function mountEditor(client, panel) {
           feedback.textContent = '공개·비공개 사례는 임시저장할 수 없습니다.';
           return;
         } else {
+          try {
+            for (const photo of photos.filter((item) => !item.path)) {
+              const data = new FormData();
+              data.append('file', photo.file);
+              const uploaded = await fetch('/api/staff/cases/' + current.id + '/photos', {
+                method: 'POST',
+                body: data,
+              });
+              const uploadedBody = await uploaded.json().catch(() => ({}));
+              if (uploaded.status === 401) {
+                feedback.textContent = '로그인이 필요합니다.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              if (uploaded.status === 403) {
+                feedback.textContent = '직원만 저장할 수 있습니다.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              if (!uploaded.ok || !uploadedBody?.ok || !uploadedBody.photoPath) {
+                feedback.textContent = uploadedBody?.message || '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+                fillForm(current);
+                refreshPhotos();
+                return;
+              }
+              photo.path = uploadedBody.photoPath;
+              photo.file = null;
+            }
+          } catch {
+            feedback.textContent = '사진을 저장하지 못했습니다. 목록에서 상태를 확인한 뒤 다시 시도해 주세요.';
+            fillForm(current);
+            refreshPhotos();
+            return;
+          }
+
           const edited = await fetch('/api/staff/cases/' + current.id, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(fields),
+            body: JSON.stringify({
+              ...fields,
+              photo_paths: photos.map((photo) => photo.path),
+            }),
           });
           const editedBody = await edited.json().catch(() => ({}));
           if (edited.status === 401) {
