@@ -1,4 +1,5 @@
 import AuthShell from '../../components/auth-shell';
+import { allowAccountDelete } from '../../lib/auth-config';
 import { requireSessionPage } from '../../lib/session-page';
 import MypageActions from './mypage-actions';
 import '../login/auth.css';
@@ -38,7 +39,7 @@ export default async function MypagePage() {
             <dd>{page.emailVerified ? '이메일 확인됨' : '이메일 확인 전'}</dd>
           </div>
         </dl>
-        <MypageActions />
+        <MypageActions allowDelete={allowAccountDelete()} />
       </div>
     </AuthShell>
   );
