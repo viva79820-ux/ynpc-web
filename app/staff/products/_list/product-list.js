@@ -26,7 +26,7 @@ export default function ProductList() {
   const [products, setProducts] = useState([]);
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState('');
-  const [stoppingId, setStoppingId] = useState('');
+  const [actingId, setActingId] = useState('');
   const [actionError, setActionError] = useState('');
 
   async function loadProducts() {
@@ -73,23 +73,35 @@ export default function ProductList() {
     };
   }, []);
 
-  async function stopSale(id) {
-    setStoppingId(id);
+  async function changeSale(id, action) {
+    setActingId(id);
     setActionError('');
+    const starting = action === 'start';
     try {
-      const response = await fetch(`/api/staff/products/${encodeURIComponent(id)}/sale-stop`, {
-        method: 'POST',
-      });
+      const response = await fetch(
+        `/api/staff/products/${encodeURIComponent(id)}/${starting ? 'sale-start' : 'sale-stop'}`,
+        { method: 'POST' },
+      );
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body?.ok || body.product?.status !== 'stopped') {
-        setActionError(body?.message || (response.status === 403 ? '직원만 판매를 중지할 수 있습니다.' : '판매를 중지하지 못했습니다.'));
+      const expected = starting ? 'on_sale' : 'stopped';
+      if (!response.ok || !body?.ok || body.product?.status !== expected) {
+        setActionError(
+          body?.message ||
+            (response.status === 403
+              ? starting
+                ? '직원만 판매를 시작할 수 있습니다.'
+                : '직원만 판매를 중지할 수 있습니다.'
+              : starting
+                ? '판매를 다시 시작하지 못했습니다.'
+                : '판매를 중지하지 못했습니다.'),
+        );
         return;
       }
       await loadProducts();
     } catch {
-      setActionError('판매를 중지하지 못했습니다.');
+      setActionError(starting ? '판매를 다시 시작하지 못했습니다.' : '판매를 중지하지 못했습니다.');
     } finally {
-      setStoppingId('');
+      setActingId('');
     }
   }
 
@@ -105,7 +117,8 @@ export default function ProductList() {
     <div className={styles.list}>
       <p className={styles.note}>
         저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중이거나 판매 중지된 상품은 수정할 수
-        있습니다. 판매 중인 상품은 중지할 수 있습니다. 고객용 예시 상세로 연결하지 않습니다.
+        있습니다. 판매 중인 상품은 중지할 수 있고, 판매 중지된 상품은 다시 판매할 수 있습니다. 고객용 예시 상세로
+        연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -215,12 +228,21 @@ export default function ProductList() {
                           <button
                             type="button"
                             className={styles.stop}
-                            disabled={stoppingId === product.id}
-                            onClick={() => stopSale(product.id)}
+                            disabled={actingId === product.id}
+                            onClick={() => changeSale(product.id, 'stop')}
                           >
                             판매 중지
                           </button>
-                        ) : null}
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.stop}
+                            disabled={actingId === product.id}
+                            onClick={() => changeSale(product.id, 'start')}
+                          >
+                            다시 판매
+                          </button>
+                        )}
                       </span>
                     ) : (
                       '연결 없음'
