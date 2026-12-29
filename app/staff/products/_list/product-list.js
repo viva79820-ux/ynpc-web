@@ -27,6 +27,7 @@ export default function ProductList() {
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState('');
   const [stoppingId, setStoppingId] = useState('');
+  const [copyingId, setCopyingId] = useState('');
   const [actionError, setActionError] = useState('');
 
   async function loadProducts() {
@@ -93,6 +94,26 @@ export default function ProductList() {
     }
   }
 
+  async function copyProduct(id) {
+    setCopyingId(id);
+    setActionError('');
+    try {
+      const response = await fetch(`/api/staff/products/${encodeURIComponent(id)}/copy`, {
+        method: 'POST',
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.ok || !body.product?.id || body.product.status !== 'draft') {
+        setActionError(body?.message || (response.status === 403 ? '직원만 상품을 복사할 수 있습니다.' : '상품을 복사하지 못했습니다.'));
+        return;
+      }
+      window.location.assign(`/staff/products/new?id=${encodeURIComponent(body.product.id)}`);
+    } catch {
+      setActionError('상품을 복사하지 못했습니다.');
+    } finally {
+      setCopyingId('');
+    }
+  }
+
   const visible = useMemo(
     () =>
       products.filter(
@@ -104,8 +125,8 @@ export default function ProductList() {
   return (
     <div className={styles.list}>
       <p className={styles.note}>
-        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중인 상품은 중지할 수 있습니다. 고객용
-        예시 상세로 연결하지 않습니다.
+        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 판매 중인 상품은 중지할 수 있습니다. 복사는
+        재고를 비운 새 초안을 만듭니다. 고객용 예시 상세로 연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -202,19 +223,32 @@ export default function ProductList() {
                     </span>
                   </td>
                   <td data-label="상세">
-                    {product.status === 'draft' && product.id ? (
-                      <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
-                        계속 작성
-                      </a>
-                    ) : product.status === 'on_sale' && product.id ? (
-                      <button
-                        type="button"
-                        className={styles.stop}
-                        disabled={stoppingId === product.id}
-                        onClick={() => stopSale(product.id)}
-                      >
-                        판매 중지
-                      </button>
+                    {product.id ? (
+                      <div className={styles.actions}>
+                        {product.status === 'draft' ? (
+                          <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
+                            계속 작성
+                          </a>
+                        ) : null}
+                        {product.status === 'on_sale' ? (
+                          <button
+                            type="button"
+                            className={styles.stop}
+                            disabled={stoppingId === product.id || copyingId === product.id}
+                            onClick={() => stopSale(product.id)}
+                          >
+                            판매 중지
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className={styles.copy}
+                          disabled={copyingId === product.id || stoppingId === product.id}
+                          onClick={() => copyProduct(product.id)}
+                        >
+                          복사
+                        </button>
+                      </div>
                     ) : (
                       '연결 없음'
                     )}
