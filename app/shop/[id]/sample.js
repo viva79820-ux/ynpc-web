@@ -36,6 +36,11 @@ export const SAMPLE_PRODUCT = {
   detailTitle: '화이트 게이밍 PC',
   detailLead: 'Ryzen 5 5600 / GeForce RTX 5060 8GB',
   detailBand: '본체 1대 구성입니다. 모니터와 주변기기는 포함되지 않습니다.',
+  detailAiNote: '대표 사진은 AI로 만든 예상도입니다. 실제 케이스와 조명, 부품 배치는 다를 수 있습니다.',
+  installTitle: '대구 중구 방문 설치비 포함',
+  installLead: '조립·검수 약 3~5영업일, 설치 약 30분~1시간은 예시입니다.',
+  installNote: '실제 일정은 상담 때 확정합니다.',
+  licenseNote: 'Windows 11 정품 라이선스는 별도입니다.',
   specs: [
     ['CPU', 'AMD 라이젠 5 5600'],
     ['그래픽카드', 'GeForce RTX 5060 8GB 화이트'],
@@ -121,6 +126,11 @@ function listOnlyProduct(item) {
     detailTitle: item.name,
     detailLead: '',
     detailBand: '',
+    detailAiNote: '',
+    installTitle: '',
+    installLead: '',
+    installNote: '',
+    licenseNote: '',
     specs: [],
     notice: SHOP_NOTICE,
     policy: [
@@ -140,6 +150,16 @@ const PRODUCTS = {
 
 export function getSampleProduct(id) {
   return PRODUCTS[id] || null;
+}
+
+export function relatedSampleProducts(id) {
+  const current = PRODUCTS[id];
+  if (!current) return [];
+  const others = Object.values(PRODUCTS).filter((item) => item.id !== id);
+  return [
+    ...others.filter((item) => item.category === current.category),
+    ...others.filter((item) => item.category !== current.category),
+  ];
 }
 
 export function formatWon(value) {

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import styles from './detail.module.css';
-import { formatWon, sampleTotal } from './sample';
+import { formatWon, relatedSampleProducts, sampleTotal } from './sample';
 
 const TEL = 'tel:01047882336';
 const PHOTOS = [
@@ -77,7 +77,7 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc }) {
+export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
   const [photo, setPhoto] = useState('front');
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
@@ -85,6 +85,7 @@ export default function ShopDetail({ product, photoSrc }) {
   const hasPhoto = Boolean(product.hasPhoto && photoSrc);
   const hasOptions = product.options.length > 0;
   const hasSpecs = product.specs.length > 0;
+  const related = relatedSampleProducts(product.id);
 
   const option = product.options.find((item) => item.id === optionId);
   const needOption = hasOptions && !optionId && !product.soldOut;
@@ -189,6 +190,7 @@ export default function ShopDetail({ product, photoSrc }) {
                   {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
                 {hasPhoto ? <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} /> : null}
+                {open && product.detailAiNote ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
                 {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
                 <h2>본체 사양</h2>
                 {hasSpecs ? (
@@ -205,6 +207,14 @@ export default function ShopDetail({ product, photoSrc }) {
                 ) : (
                   <p className={styles.empty}>사양 정보가 없습니다.</p>
                 )}
+                {open && product.installTitle ? (
+                  <div className={styles.install}>
+                    <h2>{product.installTitle}</h2>
+                    <p>{product.installLead}</p>
+                    <p>{product.installNote}</p>
+                  </div>
+                ) : null}
+                {open && product.licenseNote ? <p className={styles.license}>{product.licenseNote}</p> : null}
               </div>
               <button
                 className={styles.expand}
@@ -261,6 +271,33 @@ export default function ShopDetail({ product, photoSrc }) {
             </div>
           </aside>
         </div>
+
+        <section className={styles.more} aria-labelledby="shop-related">
+          <h2 id="shop-related">
+            다른 구성 상품 <span className={styles.ex}>예시</span>
+          </h2>
+          <div className={styles.cards}>
+            {related.map((item) => (
+              <a key={item.id} className={styles.card} href={'/shop/' + item.id}>
+                <div className={styles.cardPic}>
+                  {item.hasPhoto && relatedPhotoSrc ? (
+                    <img src={relatedPhotoSrc} alt="" />
+                  ) : (
+                    <div className={styles.ph}>상품 사진 없음</div>
+                  )}
+                </div>
+                <div className={styles.cardBody}>
+                  <h3>{item.shortName}</h3>
+                  <p>
+                    {item.category}
+                    {item.soldOut ? <span className={styles.sold}>품절</span> : null}
+                  </p>
+                  <b>{formatWon(item.price)}</b>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       </main>
       <div className={styles.bar}>
         <div>
