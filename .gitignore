@@ -1,7 +1,6 @@
 .vercel/
 .env*
 .auth-test/
-policy/*.json
 node_modules/
 .DS_Store
 Thumbs.db
