@@ -1,4 +1,11 @@
 import {
+  deleteAccountAuthBody,
+  deleteAccountCallbackResponse,
+  deleteAccountPasswordMissing,
+  deleteAccountPasswordResponse,
+  deleteAccountSessionResponse,
+} from '../../../../lib/account-delete.js';
+import {
   authMailUnavailableResponse,
   authUnavailableResponse,
   isAuthConfigured,
@@ -36,6 +43,14 @@ function isSignUpPath(request) {
   return authPath(request).endsWith('/sign-up/email');
 }
 
+function isDeleteUserPath(request) {
+  return authPath(request).endsWith('/delete-user');
+}
+
+function isDeleteUserCallbackPath(request) {
+  return authPath(request).endsWith('/delete-user/callback');
+}
+
 // Valid signup must not reveal whether the email is new, already used, or mail failed.
 function signupAcceptedResponse() {
   return Response.json({
@@ -45,6 +60,7 @@ function signupAcceptedResponse() {
 
 export async function GET(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
+  if (isDeleteUserCallbackPath(request)) return deleteAccountCallbackResponse();
   return handler.GET(request);
 }
 
@@ -64,9 +80,28 @@ function signupAuthRequest(request, body) {
   });
 }
 
+function deleteAccountAuthRequest(request, body) {
+  return new Request(request.url, {
+    method: 'POST',
+    headers: request.headers,
+    body: JSON.stringify(deleteAccountAuthBody(body)),
+  });
+}
+
+async function deleteAccountResponse(request) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user) return deleteAccountSessionResponse();
+
+  const body = await readSignupBody(request);
+  if (deleteAccountPasswordMissing(body)) return deleteAccountPasswordResponse();
+
+  return handler.POST(deleteAccountAuthRequest(request, body));
+}
+
 export async function POST(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
   if (isMailAuthPath(request) && !isAuthMailReady()) return authMailUnavailableResponse();
+  if (isDeleteUserPath(request)) return deleteAccountResponse(request);
   if (!isSignUpPath(request)) return handler.POST(request);
 
   const policies = await readSignupPolicies();
