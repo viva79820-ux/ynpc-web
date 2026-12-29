@@ -125,7 +125,7 @@ export default function SalesSettingsForm() {
             </button>
             <a href="/shop">쇼핑몰 보기</a>
             <span className={styles.who}>
-              직원 화면 <span className={styles.badge}>로그인 연결 전</span>
+              직원 화면
             </span>
           </div>
           <main className={styles.main}>

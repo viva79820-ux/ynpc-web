@@ -276,6 +276,29 @@
   color: var(--sub);
 }
 
+.gate {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 42px 20px 72px;
+}
+
+.gate h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+.gateLinks {
+  margin-top: 16px;
+  color: var(--sub);
+}
+
+.gateLinks a {
+  color: var(--b);
+  text-decoration: underline;
+}
+
 @media (max-width: 900px) {
   .app {
     display: block;
