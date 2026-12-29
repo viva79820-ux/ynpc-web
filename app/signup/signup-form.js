@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { authErrorMessage } from '../login/auth-errors';
 
-export default function SignupForm() {
+export default function SignupForm({ termsVersion, privacyVersion }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -13,6 +13,11 @@ export default function SignupForm() {
   async function onSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!form.agreeTerms.checked || !form.agreePrivacy.checked) {
+      setError(true);
+      setMessage('이용약관과 개인정보 처리방침에 각각 동의해 주세요.');
+      return;
+    }
     setPending(true);
     setError(false);
     setMessage('가입 중입니다.');
@@ -21,13 +26,19 @@ export default function SignupForm() {
       email: form.email.value.trim(),
       password: form.password.value,
       callbackURL: '/login?verified=1',
+      agreeTerms: true,
+      agreePrivacy: true,
+      termsDocVersion: termsVersion,
+      privacyDocVersion: privacyVersion,
     });
     form.password.value = '';
     if (resultError) {
       setError(true);
       setMessage(resultError.status === 503
-        ? '인증 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.'
-        : authErrorMessage(resultError, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+        ? (resultError.message || '인증 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.')
+        : resultError.status === 400 && resultError.message
+          ? resultError.message
+          : authErrorMessage(resultError, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
       setPending(false);
       return;
     }
@@ -59,6 +70,16 @@ export default function SignupForm() {
         <span>비밀번호</span>
         <input type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} />
       </label>
+      <div className="auth-consent">
+        <label>
+          <input type="checkbox" name="agreeTerms" required />
+          <span><a href="/terms">이용약관</a>에 동의합니다.</span>
+        </label>
+        <label>
+          <input type="checkbox" name="agreePrivacy" required />
+          <span><a href="/privacy">개인정보 처리방침</a>에 동의합니다.</span>
+        </label>
+      </div>
       <button className="btn" type="submit" disabled={pending}>회원가입</button>
       <p className={'auth-status' + (error ? ' is-error' : '')} role="status">{message}</p>
       <p className="auth-switch">이미 계정이 있으면 <a href="/login">로그인</a></p>

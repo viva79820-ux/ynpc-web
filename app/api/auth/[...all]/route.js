@@ -5,6 +5,14 @@ import {
   isAuthMailReady,
 } from '../../../../lib/auth-config.js';
 import { auth } from '../../../../lib/auth.js';
+import {
+  findSignupUser,
+  readSignupPolicies,
+  recordNewSignupConsent,
+  signupAuthBody,
+  signupConsentError,
+  signupConsentResponse,
+} from '../../../../lib/signup-consent.js';
 import { toNextJsHandler } from 'better-auth/next-js';
 
 const handler = toNextJsHandler(auth);
@@ -40,10 +48,43 @@ export async function GET(request) {
   return handler.GET(request);
 }
 
+async function readSignupBody(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function signupAuthRequest(request, body) {
+  return new Request(request.url, {
+    method: 'POST',
+    headers: request.headers,
+    body: JSON.stringify(signupAuthBody(body)),
+  });
+}
+
 export async function POST(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
   if (isMailAuthPath(request) && !isAuthMailReady()) return authMailUnavailableResponse();
-  const response = await handler.POST(request);
-  if (isSignUpPath(request) && response.status === 200) return signupAcceptedResponse();
+  if (!isSignUpPath(request)) return handler.POST(request);
+
+  const policies = await readSignupPolicies();
+  if (!policies) return signupConsentResponse('unavailable');
+
+  const body = await readSignupBody(request);
+  if (!body || typeof body !== 'object') {
+    return handler.POST(signupAuthRequest(request, {}));
+  }
+
+  const consentError = signupConsentError(body, policies);
+  if (consentError) return signupConsentResponse(consentError);
+
+  const existing = await findSignupUser(body.email);
+  const response = await handler.POST(signupAuthRequest(request, body));
+  if (response.status === 200) {
+    if (!existing) await recordNewSignupConsent(body.email, policies);
+    return signupAcceptedResponse();
+  }
   return response;
 }
