@@ -1,11 +1,9 @@
 import {
-  authMailFailedResponse,
   authMailUnavailableResponse,
   authUnavailableResponse,
   isAuthConfigured,
   isAuthMailReady,
 } from '../../../../lib/auth-config.js';
-import { mailSendFailed, withMailAttempt } from '../../../../lib/auth-mail.js';
 import { auth } from '../../../../lib/auth.js';
 import { toNextJsHandler } from 'better-auth/next-js';
 
@@ -34,12 +32,5 @@ export async function GET(request) {
 export async function POST(request) {
   if (!isAuthConfigured()) return authUnavailableResponse();
   if (isMailAuthPath(request) && !isAuthMailReady()) return authMailUnavailableResponse();
-  if (!isMailAuthPath(request)) return handler.POST(request);
-
-  // Better Auth still returns success when mail sending throws, so map that failure here.
-  return withMailAttempt(async () => {
-    const response = await handler.POST(request);
-    if (mailSendFailed()) return authMailFailedResponse();
-    return response;
-  });
+  return handler.POST(request);
 }
