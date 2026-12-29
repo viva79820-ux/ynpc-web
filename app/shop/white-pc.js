@@ -1,5 +1,5 @@
 // 공개 후보 자료. 확인된 화이트 PC 한 종만 둔다.
-// 재고·설치 추가금·배송·반품의 확정 값은 넣지 않는다.
+// 재고·방문 설치 비용·배송·반품의 확정 값은 넣지 않는다.
 
 export const WHITE_PC_ID = 'white-gaming-pc';
 
@@ -23,14 +23,17 @@ export const WHITE_PC = {
   asPhone: '010-4788-2336',
   shippingFee: '상담으로 안내',
   shippingMethod: '상담으로 안내',
-  options: [{ id: 'win11', label: '윈도우 11 설치', extra: 0 }],
+  options: [
+    { id: 'body', label: '본체만', extra: 0 },
+    { id: 'win11', label: '윈도우 11 설치 포함 (정품 라이선스 별도)', extra: 50000 },
+  ],
   detailTitle: '화이트 게이밍 PC',
   detailLead: 'Ryzen 5 5600 / GeForce RTX 5060 8GB',
   detailBand: '본체 1대 구성입니다. 모니터와 주변기기는 포함되지 않습니다.',
   detailAiNote: '대표 사진은 AI로 만든 예상도입니다. 실제 케이스와 조명, 부품 배치는 다를 수 있습니다.',
   installTitle: '대구 중구 방문 설치',
   installLead: '조립·검수 약 3~5영업일, 설치 약 30분~1시간은 예시입니다.',
-  installNote: '실제 일정과 설치 추가금은 상담 때 확정합니다.',
+  installNote: '방문 설치 일정과 비용은 상담으로 안내합니다.',
   licenseNote: 'Windows 11 정품 라이선스는 별도입니다.',
   specs: [
     ['CPU', 'AMD 라이젠 5 5600'],
