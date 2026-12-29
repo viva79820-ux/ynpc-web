@@ -472,10 +472,13 @@ export default function ProductForm({ requestedId = '' }) {
   }
 
   function saleStartBlocked() {
-    if (missing.length) {
+    // 고시 품목 미선택·미지원은 판매 시작 API가 이유를 돌려준다. 입력란은 바꾸지 않는다.
+    const blocking =
+      noticeItem === NOTICE_ITEM_OFFICE ? missing : missing.filter(([id]) => id !== 'r7');
+    if (blocking.length) {
       setMessageError(true);
-      setMessage('아직 채우지 않은 곳: ' + missing.map(([, label]) => label).join(', '));
-      document.getElementById(missing[0][0])?.scrollIntoView({ behavior: 'smooth' });
+      setMessage('아직 채우지 않은 곳: ' + blocking.map(([, label]) => label).join(', '));
+      document.getElementById(blocking[0][0])?.scrollIntoView({ behavior: 'smooth' });
       return true;
     }
     if (numberIssues.length) {
