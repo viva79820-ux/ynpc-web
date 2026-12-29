@@ -35,6 +35,9 @@ export const WHITE_PC = {
   installLead: '조립·검수 약 3~5영업일, 설치 약 30분~1시간은 예시입니다.',
   installNote: '방문 설치 일정과 비용은 상담으로 안내합니다.',
   licenseNote: 'Windows 11 정품 라이선스는 별도입니다.',
+  depositTitle: '무통장입금 안내',
+  depositAccount: '농협은행 312-0188-3996-41 · 예금주 김영우',
+  depositNote: '구매 상담으로 재고와 최종 입금액을 확인한 뒤 입금해 주세요.',
   specs: [
     ['CPU', 'AMD 라이젠 5 5600'],
     ['그래픽카드', 'GeForce RTX 5060 8GB 화이트'],

@@ -128,6 +128,11 @@ export default function ShopDetail({ product, photoSrc }) {
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
             </div>
+            <div className={styles.deposit}>
+              <p>{product.depositTitle}</p>
+              <p>{product.depositAccount}</p>
+              <p>{product.depositNote}</p>
+            </div>
           </div>
         </div>
 

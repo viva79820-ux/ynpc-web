@@ -216,6 +216,28 @@
   filter: brightness(0.91);
 }
 
+.deposit {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #f4f8fe;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #0a2040;
+}
+
+.deposit p {
+  overflow-wrap: anywhere;
+}
+
+.deposit p:first-child {
+  font-weight: 700;
+}
+
+.deposit p + p {
+  margin-top: 4px;
+}
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;

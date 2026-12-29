@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { WHITE_PC, WHITE_PC_ID, formatWon, getPublicProduct, productTotal } from './white-pc.js';
 
 function assert(condition, message) {
@@ -15,6 +16,12 @@ assert(WHITE_PC.stock === '재고 문의', '재고는 문의로 안내한다');
 assert(WHITE_PC.shippingFee === '상담으로 안내', '배송비는 상담으로 안내한다');
 assert(WHITE_PC.policy.some((row) => row[0] === '단순 변심 반품·교환' && row[1] === '상담으로 안내'), '반품 조건은 상담으로 안내한다');
 assert(WHITE_PC.licenseNote === 'Windows 11 정품 라이선스는 별도입니다.', '라이선스 별도 안내가 있어야 한다');
+assert(WHITE_PC.depositTitle === '무통장입금 안내', '입금 안내 제목이 있어야 한다');
+assert(WHITE_PC.depositAccount === '농협은행 312-0188-3996-41 · 예금주 김영우', '입금 계좌는 확인된 은행·계좌·예금주다');
+assert(
+  WHITE_PC.depositNote === '구매 상담으로 재고와 최종 입금액을 확인한 뒤 입금해 주세요.',
+  '입금 전에 상담으로 재고와 최종 금액을 확인하도록 안내한다',
+);
 assert(WHITE_PC.options.length === 2, '옵션은 본체만과 윈도우 설치 포함 두 가지다');
 assert(WHITE_PC.options[0].id === 'body' && WHITE_PC.options[0].label === '본체만' && WHITE_PC.options[0].extra === 0, '본체만 추가금은 0원이다');
 assert(
@@ -36,5 +43,9 @@ assert(productTotal(WHITE_PC.price, WHITE_PC.options[0].extra, 1, 'body') === 12
 assert(productTotal(WHITE_PC.price, WHITE_PC.options[0].extra, 2, 'body') === 2500000, '본체만 2대 합계는 2,500,000원이다');
 assert(productTotal(WHITE_PC.price, WHITE_PC.options[1].extra, 1, 'win11') === 1300000, '윈도우 설치 포함 1대 합계는 1,300,000원이다');
 assert(productTotal(WHITE_PC.price, WHITE_PC.options[1].extra, 2, 'win11') === 2600000, '윈도우 설치 포함 2대 합계는 2,600,000원이다');
+const footer = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert(footer.includes(WHITE_PC.depositAccount), '공통 푸터 계좌는 상세 입금 계좌와 같다');
+assert(footer.includes('대표자 김영우') && footer.includes('634-36-01723'), '푸터 사업자 정보는 유지한다');
+assert(!footer.includes('통장사본') && !JSON.stringify(WHITE_PC).includes('NACFKRSE'), '통장 사본 원본과 SWIFT는 넣지 않는다');
 
 console.log('white-pc.check.js passed');
