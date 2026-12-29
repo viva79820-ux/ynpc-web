@@ -56,7 +56,15 @@ function emptyOption() {
   return { name: '', extra: '0', stock: '0' };
 }
 
-export default function ProductForm() {
+function draftLoadMessage(status) {
+  if (status === 401) return '로그인이 필요합니다.';
+  if (status === 403) return '직원만 볼 수 있습니다.';
+  if (status === 404) return '초안을 찾을 수 없습니다.';
+  if (status === 503) return '판매관리 연결 설정이 필요합니다.';
+  return '초안을 불러오지 못했습니다.';
+}
+
+export default function ProductForm({ requestedId = '' }) {
   const photosRef = useRef({ main: null, extra: [] });
   const [menuOpen, setMenuOpen] = useState(false);
   const [category, setCategory] = useState('');
@@ -100,6 +108,10 @@ export default function ProductForm() {
   const [messageError, setMessageError] = useState(false);
   const [draftId, setDraftId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savedMainPhotoRef, setSavedMainPhotoRef] = useState('');
+  const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState([]);
+  const [draftLoadState, setDraftLoadState] = useState(requestedId ? 'loading' : 'ready');
+  const [draftLoadError, setDraftLoadError] = useState('');
 
   const validation = useMemo(
     () =>
@@ -110,7 +122,7 @@ export default function ProductForm() {
         stock,
         useOptions,
         options,
-        hasMainPhoto: Boolean(mainPhoto),
+        hasMainPhoto: Boolean(mainPhoto) || Boolean(savedMainPhotoRef),
         writeText,
         htmlText,
         condition,
@@ -140,6 +152,7 @@ export default function ProductForm() {
       useOptions,
       options,
       mainPhoto,
+      savedMainPhotoRef,
       writeText,
       htmlText,
       condition,
@@ -178,6 +191,81 @@ export default function ProductForm() {
   useEffect(() => {
     setMessageError(false);
   }, [missingKey]);
+
+  useEffect(() => {
+    if (!requestedId) {
+      setDraftLoadState('ready');
+      setDraftLoadError('');
+      return undefined;
+    }
+    let cancelled = false;
+    async function loadDraft() {
+      setDraftLoadState('loading');
+      setDraftLoadError('');
+      try {
+        const response = await fetch(`/api/staff/products/drafts/${encodeURIComponent(requestedId)}`, {
+          cache: 'no-store',
+        });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!response.ok || !body?.ok || !body.draft?.id) {
+          setDraftLoadError(body?.message || draftLoadMessage(response.status));
+          setDraftLoadState('error');
+          return;
+        }
+        const draft = body.draft;
+        setDraftId(draft.id);
+        setCategory(draft.category || '');
+        setName(draft.name || '');
+        setPrice(draft.price || '');
+        setStock(draft.stock || '');
+        setUseOptions(Boolean(draft.useOptions));
+        setOptions(Array.isArray(draft.options) && draft.options.length ? draft.options : [emptyOption()]);
+        setSavedMainPhotoRef(draft.mainPhotoRef || '');
+        setSavedExtraPhotoRefs(Array.isArray(draft.extraPhotoRefs) ? draft.extraPhotoRefs : []);
+        setDetailMode(draft.detailMode === 'html' ? 'html' : 'write');
+        setEditorMode(draft.detailMode === 'html' ? 'html' : 'write');
+        setWriteText(draft.writeText || '');
+        setHtmlText(draft.htmlText || '');
+        setCondition(draft.condition || '');
+        setModel(draft.model || '');
+        setBrand(draft.brand || '');
+        setMaker(draft.maker || '');
+        setOrigin(draft.origin || '');
+        setKc(draft.kc || '');
+        setKcOrg(draft.kcOrg || '');
+        setKcNo(draft.kcNo || '');
+        setEnergy(draft.energy || '');
+        setEnergyGrade(draft.energyGrade || '');
+        setNoticeItem(draft.noticeItem || '');
+        setImported(draft.imported || '');
+        setParallelImport(draft.parallelImport || '');
+        setPortable(draft.portable || '');
+        setDisclosure({ ...emptyDisclosure(), ...(draft.disclosure || {}) });
+        setShipFee(draft.shipFee || '');
+        setShipAmount(draft.shipAmount || '');
+        setIslandFee(draft.islandFee || '');
+        setShipPeriod(draft.shipPeriod || '');
+        setShipMethod(draft.shipMethod || '');
+        setReturnFee(draft.returnFee || '');
+        setExchangeFee(draft.exchangeFee || '');
+        setAsPhone(draft.asPhone || '');
+        setAsGuide(draft.asGuide || '');
+        setSpecial(draft.special || '');
+        setMessage('임시저장 초안을 불러왔습니다.');
+        setMessageError(false);
+        setDraftLoadState('ready');
+      } catch {
+        if (cancelled) return;
+        setDraftLoadError('초안을 불러오지 못했습니다.');
+        setDraftLoadState('error');
+      }
+    }
+    loadDraft();
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedId]);
 
   function readImage(file) {
     if (!file || !file.type.startsWith('image/')) return null;
@@ -261,10 +349,17 @@ export default function ProductForm() {
       asPhone,
       asGuide,
       special,
+      mainPhotoRef: savedMainPhotoRef || undefined,
+      extraPhotoRefs: savedExtraPhotoRefs,
     };
   }
 
   async function saveDraft() {
+    if (draftLoadState !== 'ready') {
+      setMessageError(true);
+      setMessage(draftLoadError || '초안을 불러온 뒤에 저장할 수 있습니다.');
+      return;
+    }
     const invalidNumbers = [price, stock, shipAmount, islandFee, returnFee, exchangeFee]
       .concat(options.flatMap((row) => [row?.extra, row?.stock]))
       .some((value) => {
@@ -356,6 +451,17 @@ export default function ProductForm() {
               임시저장은 직원 로그인 뒤에 됩니다. 사진 올리기와 판매 시작은 준비 중입니다. 사무용기기 고시 항목은
               공정거래위원회고시 제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
+            {draftLoadState === 'loading' ? (
+              <p className={styles.note} aria-live="polite">
+                초안을 불러오는 중입니다.
+              </p>
+            ) : null}
+            {draftLoadState === 'error' ? (
+              <p className={styles.note} aria-live="polite">
+                {draftLoadError}
+              </p>
+            ) : null}
+            {draftLoadState === 'ready' ? (
             <form
               className={styles.reg}
               noValidate
@@ -573,6 +679,9 @@ export default function ProductForm() {
                         </button>
                       ) : null}
                       <p className={styles.hint}>정사각형 사진을 권장합니다. 목록과 상세 화면 맨 앞에 나옵니다.</p>
+                      {savedMainPhotoRef ? (
+                        <p className={styles.hint}>저장된 대표 사진 참조: {savedMainPhotoRef}</p>
+                      ) : null}
                       {mainPhoto ? (
                         <p className={styles.hint}>아직 올리지 않은 사진입니다. 임시저장에는 포함되지 않습니다.</p>
                       ) : null}
@@ -581,6 +690,11 @@ export default function ProductForm() {
                   <div className={styles.field}>
                     <span className={styles.label}>추가 이미지</span>
                     <div className={styles.uploads}>
+                      {savedExtraPhotoRefs.map((photoRef) => (
+                        <p key={photoRef} className={styles.hint}>
+                          저장된 추가 사진 참조: {photoRef}
+                        </p>
+                      ))}
                       {extraPhotos.map((photo, index) => (
                         <div key={photo.url}>
                           <div className={`${styles.up} ${styles.upOn}`}>
@@ -1042,7 +1156,12 @@ export default function ProductForm() {
                   <button type="button" className={styles.btnLine} onClick={() => setDetailMode('preview')}>
                     미리보기
                   </button>
-                  <button type="button" className={styles.btnLine} onClick={saveDraft} disabled={saving}>
+                  <button
+                    type="button"
+                    className={styles.btnLine}
+                    onClick={saveDraft}
+                    disabled={saving || draftLoadState !== 'ready'}
+                  >
                     임시저장
                   </button>
                   <button className={styles.btn} type="submit">
@@ -1064,6 +1183,7 @@ export default function ProductForm() {
                 </ul>
               </aside>
             </form>
+            ) : null}
           </main>
         </div>
       </div>
