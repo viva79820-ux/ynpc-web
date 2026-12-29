@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import LegacyScript from '../../../components/legacy-script';
-import { readHome, siteChrome } from '../../../lib/legacy-html';
+import { readHome, requestSiteChrome } from '../../../lib/legacy-html';
 import ShopDetail from './detail';
 import styles from './detail.module.css';
 import { getSampleProduct } from './sample';
@@ -18,7 +18,7 @@ export default async function ShopDetailPage({ params }) {
   const product = getSampleProduct(id);
   if (!product) notFound();
 
-  const chrome = siteChrome(await readHome());
+  const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header.replace('href="/shop">쇼핑</a>', 'href="/shop" aria-current="page">쇼핑</a>');
 
   return (

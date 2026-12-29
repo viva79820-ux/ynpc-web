@@ -1,5 +1,5 @@
 import LegacyScript from '../../components/legacy-script';
-import { readHome, siteChrome } from '../../lib/legacy-html';
+import { readHome, requestSiteChrome } from '../../lib/legacy-html';
 import ShopCatalog from './_grid/catalog';
 import './_grid/shop-grid.css';
 
@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function ShopPage() {
-  const chrome = siteChrome(await readHome());
+  const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header
     .replaceAll('href="/#top"', 'href="/"')
     .replace('href="/shop"', 'href="/shop" aria-current="page"');

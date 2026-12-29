@@ -1,11 +1,11 @@
 import { connection } from 'next/server';
 import LegacyScript from './legacy-script';
-import { readHome, siteChrome } from '../lib/legacy-html';
+import { readHome, requestSiteChrome } from '../lib/legacy-html';
 import { isAuthConfigured } from '../lib/auth-config';
 
 export default async function AuthShell({ title, preparing, children, ready }) {
   await connection();
-  const chrome = siteChrome(await readHome());
+  const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header.replaceAll('href="/#top"', 'href="/"');
   const configured = ready ?? isAuthConfigured();
 

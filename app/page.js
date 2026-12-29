@@ -1,5 +1,6 @@
 import LegacyPage from '../components/legacy-page';
 import { homeBody, homeJsonLd, readHome } from '../lib/legacy-html';
+import { applyAccountHeader } from '../lib/session-page';
 
 export const metadata = {
   title: '영남컴퓨터 | 대구·경북 컴퓨터·프린터 출장 수리',
@@ -20,7 +21,7 @@ export default async function HomePage() {
     <>
       <link rel="preload" href="/assets/repair.webp" as="image" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homeJsonLd(html) }} />
-      <LegacyPage html={homeBody(html)} script="/app.js" />
+      <LegacyPage html={await applyAccountHeader(homeBody(html))} script="/app.js" />
     </>
   );
 }
