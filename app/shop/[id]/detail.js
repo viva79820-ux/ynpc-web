@@ -190,6 +190,7 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
                   {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
                 {hasPhoto ? <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} /> : null}
+                {open && product.detailAiNote ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
                 {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
                 <h2>본체 사양</h2>
                 {hasSpecs ? (
@@ -206,6 +207,14 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
                 ) : (
                   <p className={styles.empty}>사양 정보가 없습니다.</p>
                 )}
+                {open && product.installTitle ? (
+                  <div className={styles.install}>
+                    <h2>{product.installTitle}</h2>
+                    <p>{product.installLead}</p>
+                    <p>{product.installNote}</p>
+                  </div>
+                ) : null}
+                {open && product.licenseNote ? <p className={styles.license}>{product.licenseNote}</p> : null}
               </div>
               <button
                 className={styles.expand}
