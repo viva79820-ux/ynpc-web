@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, productMatches } from '../../../shop/_grid/products';
-import { savedStockMatches, toStaffListProduct } from './saved-product';
+import { savedStatusMatches, savedStockMatches, toStaffListProduct } from './saved-product';
 import styles from './list.module.css';
 
 const STOCK_FILTERS = [
@@ -10,6 +10,13 @@ const STOCK_FILTERS = [
   { id: 'available', label: '재고 있음' },
   { id: 'sold-out', label: '품절' },
   { id: 'inquiry', label: '재고 문의' },
+];
+
+const STATUS_FILTERS = [
+  { id: 'all', label: '전체' },
+  { id: 'draft', label: '임시저장' },
+  { id: 'on_sale', label: '판매 중' },
+  { id: 'stopped', label: '판매 중지' },
 ];
 
 function listMessage(status) {
@@ -22,6 +29,7 @@ function listMessage(status) {
 export default function ProductList() {
   const [category, setCategory] = useState('all');
   const [stock, setStock] = useState('all');
+  const [saleStatus, setSaleStatus] = useState('all');
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState([]);
   const [loadState, setLoadState] = useState('loading');
@@ -117,9 +125,12 @@ export default function ProductList() {
   const visible = useMemo(
     () =>
       products.filter(
-        (product) => productMatches(product, category, query) && savedStockMatches(product, stock),
+        (product) =>
+          productMatches(product, category, query) &&
+          savedStockMatches(product, stock) &&
+          savedStatusMatches(product, saleStatus),
       ),
-    [category, products, query, stock],
+    [category, products, query, saleStatus, stock],
   );
 
   return (
@@ -154,6 +165,19 @@ export default function ProductList() {
               type="button"
               aria-pressed={stock === item.id}
               onClick={() => setStock(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className={styles.filters} role="group" aria-label="판매 상태">
+          {STATUS_FILTERS.map((item) => (
+            <button
+              key={item.id}
+              className={styles.filter}
+              type="button"
+              aria-pressed={saleStatus === item.id}
+              onClick={() => setSaleStatus(item.id)}
             >
               {item.label}
             </button>

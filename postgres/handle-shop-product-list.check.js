@@ -1,5 +1,5 @@
 import { handleShopProductList } from './handle-shop-product-list.js';
-import { toStaffListProduct, savedStockMatches } from '../app/staff/products/_list/saved-product.js';
+import { toStaffListProduct, savedStockMatches, savedStatusMatches } from '../app/staff/products/_list/saved-product.js';
 
 const results = [];
 
@@ -68,6 +68,23 @@ record('entered price uses won label', inStock.priceLabel === '1,250,000원');
 record('entered stock shows quantity', inStock.stockLabel === '재고 3');
 record('in-stock matches 재고 있음', savedStockMatches(inStock, 'available') === true);
 record('saved inquiry filter stays empty', savedStockMatches(inStock, 'inquiry') === false);
+record('draft matches 임시저장 filter', savedStatusMatches(draftMissing, 'draft') === true);
+record('draft does not match 판매 중 filter', savedStatusMatches(draftMissing, 'on_sale') === false);
+record('on_sale matches 판매 중 filter', savedStatusMatches(inStock, 'on_sale') === true);
+record('all status filter keeps on_sale', savedStatusMatches(inStock, 'all') === true);
+
+const stopped = toStaffListProduct({
+  id: '44444444-4444-4444-8444-444444444444',
+  status: 'stopped',
+  category: '조립PC',
+  name: '판매 중지 상품',
+  price_won: 100000,
+  total_stock: 1,
+  sold_out: false,
+});
+record('stopped status stays 판매 중지', stopped.statusLabel === '판매 중지');
+record('stopped matches 판매 중지 filter', savedStatusMatches(stopped, 'stopped') === true);
+record('stopped does not match 임시저장 filter', savedStatusMatches(stopped, 'draft') === false);
 
 let requireCalls = 0;
 const blockedPool = fakePool(async () => {
