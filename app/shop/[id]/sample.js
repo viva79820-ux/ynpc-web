@@ -1,13 +1,9 @@
 // 예시 화면 전용 자료. 운영 상품·DB와 연결하지 않는다.
 // 상세 주소·짧은 이름·분류·가격·품절은 목록 예시 자료를 따른다.
-import { SAMPLE_PRODUCTS } from '../_grid/products';
+import { SAMPLE_PRODUCTS, formatWon } from '../_grid/products';
 
 function catalogId(item) {
   return item.href.replace(/^\/shop\//, '');
-}
-
-function catalogPrice(item) {
-  return Number(item.price.replace(/[^\d]/g, ''));
 }
 
 function catalogFields(item) {
@@ -15,7 +11,7 @@ function catalogFields(item) {
     id: catalogId(item),
     category: item.categoryLabel,
     shortName: item.name,
-    price: catalogPrice(item),
+    price: item.priceWon,
     soldOut: item.soldOut,
   };
 }
@@ -114,11 +110,11 @@ const PRODUCTS = Object.fromEntries(
 );
 
 export function getSampleProduct(id) {
-  return PRODUCTS[id] || null;
+  return Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id] : null;
 }
 
 export function relatedSampleProducts(id) {
-  const current = PRODUCTS[id];
+  const current = getSampleProduct(id);
   if (!current) return [];
   const others = Object.values(PRODUCTS).filter((item) => item.id !== id);
   return [
@@ -127,9 +123,7 @@ export function relatedSampleProducts(id) {
   ];
 }
 
-export function formatWon(value) {
-  return value.toLocaleString('ko-KR') + '원';
-}
+export { formatWon };
 
 export function sampleTotal(price, extra, qty, optionId) {
   if (!optionId) return 0;
