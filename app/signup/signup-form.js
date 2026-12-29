@@ -25,7 +25,9 @@ export default function SignupForm() {
     form.password.value = '';
     if (resultError) {
       setError(true);
-      setMessage(authErrorMessage(resultError, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+      setMessage(resultError.status === 503
+        ? '인증 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.'
+        : authErrorMessage(resultError, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
       setPending(false);
       return;
     }
