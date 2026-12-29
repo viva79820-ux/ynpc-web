@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './detail.module.css';
 import { formatWon, relatedSampleProducts, sampleTotal } from './sample';
 
@@ -16,6 +16,36 @@ function ConsultLink({ className }) {
     <a className={className} href={TEL}>
       구매 상담
     </a>
+  );
+}
+
+function ProductPhoto({ src, alt, className, onFail }) {
+  const [failed, setFailed] = useState(!src);
+  const imgRef = useRef(null);
+
+  function markFailed() {
+    setFailed(true);
+    if (onFail) onFail();
+  }
+
+  useEffect(() => {
+    setFailed(!src);
+  }, [src]);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) markFailed();
+  }, [src]);
+
+  if (!src || failed) return <div className={styles.ph}>상품 사진 없음</div>;
+  return (
+    <img
+      ref={imgRef}
+      className={className}
+      src={src}
+      alt={alt}
+      onError={markFailed}
+    />
   );
 }
 
@@ -77,15 +107,24 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
+export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoSrc, relatedProducts }) {
+  const gallery = Array.isArray(photoSrcs);
   const [photo, setPhoto] = useState('front');
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [optionId, setOptionId] = useState('');
   const [qty, setQty] = useState(1);
   const [open, setOpen] = useState(false);
-  const hasPhoto = Boolean(product.hasPhoto && photoSrc);
+  const gallerySrc = gallery ? photoSrcs[photoIndex] || photoSrcs[0] || null : null;
+  const hasPhoto = gallery
+    ? Boolean(gallerySrc)
+    : Boolean(product.hasPhoto && photoSrc && !photoFailed);
+  const showThumbs = gallery
+    ? photoSrcs.length > 1
+    : hasPhoto && product.photoThumbs !== false;
   const hasOptions = product.options.length > 0;
   const hasSpecs = product.specs.length > 0;
-  const related = relatedSampleProducts(product.id);
+  const related = relatedProducts || relatedSampleProducts(product.id);
 
   const option = product.options.find((item) => item.id === optionId);
   const needOption = hasOptions && !optionId && !product.soldOut;
@@ -113,30 +152,48 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
         <div className={styles.top}>
           <div>
             <div className={styles.mainPic}>
-              {hasPhoto && photo === 'front' ? (
-                <img src={photoSrc} alt={product.photoAlt} />
+              {gallery ? (
+                hasPhoto ? (
+                  <ProductPhoto src={gallerySrc} alt={product.photoAlt} />
+                ) : (
+                  <div className={styles.ph}>상품 사진 없음</div>
+                )
+              ) : hasPhoto && photo === 'front' ? (
+                <ProductPhoto src={photoSrc} alt={product.photoAlt} onFail={() => setPhotoFailed(true)} />
               ) : hasPhoto ? (
                 <div className={styles.ph}>{photo === 'side' ? '본체 옆면 사진 자리' : '후면 단자 사진 자리'}</div>
               ) : (
                 <div className={styles.ph}>상품 사진 없음</div>
               )}
             </div>
-            {hasPhoto ? (
+            {showThumbs ? (
               <div className={styles.th} role="group" aria-label="상품 사진 선택">
-                {PHOTOS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={photo === item.id}
-                    aria-label={item.label}
-                    onClick={() => setPhoto(item.id)}
-                  >
-                    {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
-                  </button>
-                ))}
+                {gallery
+                  ? photoSrcs.map((src, index) => (
+                      <button
+                        key={src}
+                        type="button"
+                        aria-pressed={photoIndex === index}
+                        aria-label={index === 0 ? '대표 사진' : '추가 사진 ' + index}
+                        onClick={() => setPhotoIndex(index)}
+                      >
+                        <ProductPhoto src={src} alt="" />
+                      </button>
+                    ))
+                  : PHOTOS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={photo === item.id}
+                        aria-label={item.label}
+                        onClick={() => setPhoto(item.id)}
+                      >
+                        {item.id === 'front' ? <img src={photoSrc} alt="" /> : item.label.replace(' 사진', '')}
+                      </button>
+                    ))}
               </div>
             ) : null}
-            <p className={styles.note}>{product.photoNote}</p>
+            {product.photoNote ? <p className={styles.note}>{product.photoNote}</p> : null}
           </div>
           <div className={styles.info}>
             <span className={styles.cat}>{product.category}</span>
@@ -189,9 +246,19 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
                   <h3>{product.detailTitle}</h3>
                   {product.detailLead ? <p>{product.detailLead}</p> : null}
                 </div>
-                {hasPhoto ? <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} /> : null}
+                {gallery ? (
+                  photoSrcs[0] ? (
+                    <ProductPhoto className={styles.dImg} src={photoSrcs[0]} alt={product.photoAlt} />
+                  ) : null
+                ) : hasPhoto ? (
+                  <img className={styles.dImg} src={photoSrc} alt={product.photoAlt} />
+                ) : null}
                 {open && product.detailAiNote ? <p className={styles.detailNote}>{product.detailAiNote}</p> : null}
                 {product.detailBand ? <p className={styles.band}>{product.detailBand}</p> : null}
+                {product.detailWrite ? <p className={styles.detailNote}>{product.detailWrite}</p> : null}
+                {product.detailHtml ? (
+                  <div className={styles.detailNote} dangerouslySetInnerHTML={{ __html: product.detailHtml }} />
+                ) : null}
                 <h2>본체 사양</h2>
                 {hasSpecs ? (
                   <table className={styles.spec}>
@@ -274,13 +341,15 @@ export default function ShopDetail({ product, photoSrc, relatedPhotoSrc }) {
 
         <section className={styles.more} aria-labelledby="shop-related">
           <h2 id="shop-related">
-            다른 구성 상품 <span className={styles.ex}>예시</span>
+            다른 구성 상품 {relatedProducts ? null : <span className={styles.ex}>예시</span>}
           </h2>
           <div className={styles.cards}>
             {related.map((item) => (
               <a key={item.id} className={styles.card} href={'/shop/' + item.id}>
                 <div className={styles.cardPic}>
-                  {item.hasPhoto && relatedPhotoSrc ? (
+                  {item.photoSrc ? (
+                    <ProductPhoto src={item.photoSrc} alt="" />
+                  ) : item.hasPhoto && relatedPhotoSrc ? (
                     <img src={relatedPhotoSrc} alt="" />
                   ) : (
                     <div className={styles.ph}>상품 사진 없음</div>
