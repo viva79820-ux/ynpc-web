@@ -11,6 +11,7 @@ import {
   validateProductDraft,
   visibleOfficeEquipmentValueFields,
 } from './product-validation';
+import { emptyProductSalesFields, productFieldsFromSalesSettings } from './sales-settings-defaults';
 import styles from './page.module.css';
 
 const SECTIONS = PRODUCT_SECTIONS;
@@ -95,14 +96,14 @@ export default function ProductForm({ requestedId = '' }) {
   const [portable, setPortable] = useState('');
   const [disclosure, setDisclosure] = useState(emptyDisclosure);
   const [shipFee, setShipFee] = useState('');
-  const [shipAmount, setShipAmount] = useState('3,000');
+  const [shipAmount, setShipAmount] = useState('');
   const [islandFee, setIslandFee] = useState('');
   const [shipPeriod, setShipPeriod] = useState('');
-  const [shipMethod, setShipMethod] = useState('직접배송');
-  const [returnFee, setReturnFee] = useState('3,000');
-  const [exchangeFee, setExchangeFee] = useState('6,000');
+  const [shipMethod, setShipMethod] = useState('');
+  const [returnFee, setReturnFee] = useState('');
+  const [exchangeFee, setExchangeFee] = useState('');
   const [asPhone, setAsPhone] = useState('010-4788-2336');
-  const [asGuide, setAsGuide] = useState('A/S 필요 시 전화 문의 주시기 바랍니다.');
+  const [asGuide, setAsGuide] = useState('');
   const [special, setSpecial] = useState('');
   const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
   const [messageError, setMessageError] = useState(false);
@@ -110,7 +111,7 @@ export default function ProductForm({ requestedId = '' }) {
   const [saving, setSaving] = useState(false);
   const [savedMainPhotoRef, setSavedMainPhotoRef] = useState('');
   const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState([]);
-  const [draftLoadState, setDraftLoadState] = useState(requestedId ? 'loading' : 'ready');
+  const [draftLoadState, setDraftLoadState] = useState('loading');
   const [draftLoadError, setDraftLoadError] = useState('');
 
   const validation = useMemo(
@@ -192,13 +193,36 @@ export default function ProductForm({ requestedId = '' }) {
     setMessageError(false);
   }, [missingKey]);
 
+  function applySalesFields(fields) {
+    setShipFee(fields.shipFee);
+    setShipAmount(fields.shipAmount);
+    setIslandFee(fields.islandFee);
+    setShipPeriod(fields.shipPeriod);
+    setShipMethod(fields.shipMethod);
+    setReturnFee(fields.returnFee);
+    setExchangeFee(fields.exchangeFee);
+    setAsGuide(fields.asGuide);
+  }
+
   useEffect(() => {
-    if (!requestedId) {
-      setDraftLoadState('ready');
-      setDraftLoadError('');
-      return undefined;
-    }
     let cancelled = false;
+    async function loadNewProductDefaults() {
+      setDraftLoadState('loading');
+      setDraftLoadError('');
+      applySalesFields(emptyProductSalesFields());
+      try {
+        const response = await fetch('/api/staff/sales-settings', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (response.ok && body?.ok && body.settings) {
+          applySalesFields(productFieldsFromSalesSettings(body.settings));
+        }
+        setDraftLoadState('ready');
+      } catch {
+        if (cancelled) return;
+        setDraftLoadState('ready');
+      }
+    }
     async function loadDraft() {
       setDraftLoadState('loading');
       setDraftLoadError('');
@@ -261,7 +285,8 @@ export default function ProductForm({ requestedId = '' }) {
         setDraftLoadState('error');
       }
     }
-    loadDraft();
+    if (requestedId) loadDraft();
+    else loadNewProductDefaults();
     return () => {
       cancelled = true;
     };
@@ -559,7 +584,7 @@ export default function ProductForm({ requestedId = '' }) {
             </p>
             {draftLoadState === 'loading' ? (
               <p className={styles.note} aria-live="polite">
-                초안을 불러오는 중입니다.
+                {requestedId ? '초안을 불러오는 중입니다.' : '판매 기준을 불러오는 중입니다.'}
               </p>
             ) : null}
             {draftLoadState === 'error' ? (
@@ -1183,8 +1208,9 @@ export default function ProductForm({ requestedId = '' }) {
                       value={shipMethod}
                       onChange={(event) => setShipMethod(event.target.value)}
                     >
-                      <option>직접배송</option>
-                      <option>택배</option>
+                      <option value="">미정</option>
+                      <option value="직접배송">직접배송</option>
+                      <option value="택배">택배</option>
                     </select>
                   </div>
                   <div className={styles.field}>
@@ -1222,7 +1248,7 @@ export default function ProductForm({ requestedId = '' }) {
                           />
                         </label>
                       </div>
-                      <p className={styles.hint}>이 상품에만 적용됩니다. 기본값은 판매 기준에서 바꿀 예정입니다.</p>
+                      <p className={styles.hint}>이 상품에만 적용됩니다. 새 상품은 저장된 판매 기준을 초기값으로 불러옵니다.</p>
                     </div>
                   </div>
                 </section>
