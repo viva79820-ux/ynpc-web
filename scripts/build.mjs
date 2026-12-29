@@ -19,6 +19,7 @@ function readUrl(value, name) {
 const supabaseUrl = readUrl(process.env.YNPC_SUPABASE_URL, 'YNPC_SUPABASE_URL');
 const publishableKey = process.env.YNPC_SUPABASE_PUBLISHABLE_KEY || '';
 const shopUrl = readUrl(process.env.YNPC_SHOP_URL, 'YNPC_SHOP_URL');
+const casesSource = (process.env.YNPC_CASES_SOURCE || '').trim();
 if (publishableKey && !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
   throw new Error('YNPC_SUPABASE_PUBLISHABLE_KEY에는 공개용 publishable 키가 필요합니다.');
 }
@@ -40,6 +41,6 @@ await build({
   target: ['es2022'],
   minify: true,
   define: {
-    YNPC_CONFIG: JSON.stringify({ supabaseUrl, publishableKey, shopUrl }),
+    YNPC_CONFIG: JSON.stringify({ supabaseUrl, publishableKey, shopUrl, casesSource }),
   },
 });

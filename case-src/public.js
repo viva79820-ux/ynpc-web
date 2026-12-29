@@ -1,6 +1,6 @@
 import {
   approvedProductUrl, bindPhoneDialog, caseTable, caseUrl, categories, dateText,
-  getClient, isUuid, make, photoObjectUrl, phoneLink,
+  getClient, isUuid, make, photoObjectUrl, phoneLink, usePostgresCases,
 } from './shared.js';
 
 const navigation = document.querySelector('#site-menu');
@@ -85,8 +85,38 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 
+async function readJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPublicCaseList({ category, title, offset }) {
+  const params = new URLSearchParams();
+  if (category) params.set('category', category);
+  if (title) params.set('title', title);
+  if (offset) params.set('offset', String(offset));
+  const query = params.toString();
+  const response = await fetch('/api/cases' + (query ? '?' + query : ''), { cache: 'no-store' });
+  const body = await readJson(response);
+  if (!response.ok || !body || !Array.isArray(body.items)) {
+    throw new Error('list');
+  }
+  return body;
+}
+
+async function fetchPublicCaseDetail(id) {
+  const response = await fetch('/api/cases/' + id, { cache: 'no-store' });
+  if (response.status === 404 || response.status === 400) return null;
+  const body = await readJson(response);
+  if (!response.ok || !body || body.id !== id) throw new Error('detail');
+  return body;
+}
+
 async function addPhoto(container, path, alt) {
-  if (!path) return null;
+  if (!path || !client) return null;
   try {
     const url = await photoObjectUrl(client, path);
     if (!url) return null;
@@ -109,7 +139,7 @@ async function addPhoto(container, path, alt) {
   }
 }
 
-if (!client) {
+if (!usePostgresCases && !client) {
   message('시공사례를 준비 중입니다.');
 } else if (page.dataset.caseView === 'list') {
   const cards = page.querySelector('[data-results]');
@@ -142,7 +172,7 @@ if (!client) {
     if (item.region) body.append(make('p', item.region, 'case-place'));
     if (item.summary) body.append(make('p', item.summary, 'case-summary'));
     link.append(photo, body);
-    if (item.photo_paths[0]) {
+    if (!usePostgresCases && item.photo_paths[0]) {
       pending.set(photo, { path: item.photo_paths[0], alt: item.title });
       observer.observe(photo);
     }
@@ -161,24 +191,41 @@ if (!client) {
     empty.hidden = true;
     more.hidden = true;
     message('시공사례를 불러오는 중입니다.');
-    const title = form.elements.title.value.trim().replace(/[\\%_*]/g, '\\$&');
-    let query = client.from(caseTable)
-      .select('id,title,category,region,summary,photo_paths,published_at')
-      .eq('status', 'published').order('published_at', { ascending: false })
-      .order('id', { ascending: false }).range(offset, offset + step);
-    if (category) query = query.eq('category', category);
-    if (title) query = query.ilike('title', '%' + title + '%');
-    const { data, error } = await query;
-    if (current !== generation) return;
-    if (error) {
+    const rawTitle = form.elements.title.value.trim();
+    let visible;
+    let hasMore;
+    try {
+      if (usePostgresCases) {
+        const result = await fetchPublicCaseList({ category, title: rawTitle, offset });
+        if (current !== generation) return;
+        visible = result.items;
+        hasMore = Boolean(result.hasMore);
+      } else {
+        const title = rawTitle.replace(/[\\%_*]/g, '\\$&');
+        let query = client.from(caseTable)
+          .select('id,title,category,region,summary,photo_paths,published_at')
+          .eq('status', 'published').order('published_at', { ascending: false })
+          .order('id', { ascending: false }).range(offset, offset + step);
+        if (category) query = query.eq('category', category);
+        if (title) query = query.ilike('title', '%' + title + '%');
+        const { data, error } = await query;
+        if (current !== generation) return;
+        if (error) {
+          message('시공사례를 불러오지 못했습니다. 검색을 다시 눌러 주세요.');
+          return;
+        }
+        visible = data.slice(0, step);
+        hasMore = data.length > step;
+      }
+    } catch {
+      if (current !== generation) return;
       message('시공사례를 불러오지 못했습니다. 검색을 다시 눌러 주세요.');
       return;
     }
     hideStatus();
-    const visible = data.slice(0, step);
     cards.append(...visible.map(displayCard));
     offset += visible.length;
-    more.hidden = data.length <= step;
+    more.hidden = !hasMore;
     empty.hidden = offset !== 0;
   }
 
@@ -237,10 +284,18 @@ if (!client) {
       empty.hidden = false;
       return;
     }
-    const { data: item, error } = await client.from(caseTable)
-      .select('id,title,category,region,work_date,customer_request,proposal,specs,process,result,photo_paths,related_product_url')
-      .eq('status', 'published').eq('id', id).maybeSingle();
-    if (error) {
+    let item;
+    try {
+      if (usePostgresCases) {
+        item = await fetchPublicCaseDetail(id);
+      } else {
+        const { data, error } = await client.from(caseTable)
+          .select('id,title,category,region,work_date,customer_request,proposal,specs,process,result,photo_paths,related_product_url')
+          .eq('status', 'published').eq('id', id).maybeSingle();
+        if (error) throw new Error('detail');
+        item = data;
+      }
+    } catch {
       message('시공사례를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
@@ -255,11 +310,11 @@ if (!client) {
     page.querySelector('[data-meta]').textContent = [categories[item.category], item.region, dateText(item.work_date)].filter(Boolean).join(' · ');
     article.hidden = false;
 
-    const [cover, ...rest] = item.photo_paths;
+    const [cover, ...rest] = item.photo_paths || [];
     if (cover) {
       const photo = photoButton(cover, item.title + ' 대표 사진');
       article.prepend(photo.button);
-      void photo.load();
+      if (!usePostgresCases) void photo.load();
     }
     textSection('request', item.customer_request);
     textSection('proposal', item.proposal);
@@ -269,11 +324,11 @@ if (!client) {
     for (const [index, path] of rest.entries()) {
       const photo = photoButton(path, item.title + ' 사진 ' + (index + 2));
       photos.append(photo.button);
-      void photo.load();
+      if (!usePostgresCases) void photo.load();
     }
     if (rest.length) photos.closest('section').hidden = false;
     const specifications = page.querySelector('[data-specs]');
-    if (item.specs.length) {
+    if (item.specs?.length) {
       specifications.hidden = false;
       for (const spec of item.specs) {
         const row = make('tr');
