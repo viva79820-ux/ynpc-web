@@ -67,7 +67,7 @@ export default function ProductList() {
   return (
     <div className={styles.list}>
       <p className={styles.note}>
-        저장된 상품을 표시합니다. 임시저장 초안은 고객용 예시 상세로 연결하지 않습니다.
+        저장된 상품을 표시합니다. 임시저장 초안은 계속 작성할 수 있고, 고객용 예시 상세로 연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
         <a className={styles.register} href="/staff/products/new">
@@ -158,7 +158,15 @@ export default function ProductList() {
                       {product.stockLabel}
                     </span>
                   </td>
-                  <td data-label="상세">연결 없음</td>
+                  <td data-label="상세">
+                    {product.status === 'draft' && product.id ? (
+                      <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
+                        계속 작성
+                      </a>
+                    ) : (
+                      '연결 없음'
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

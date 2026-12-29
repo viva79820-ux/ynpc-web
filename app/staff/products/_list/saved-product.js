@@ -29,6 +29,8 @@ export function toStaffListProduct(row) {
 
   return {
     key: row?.id,
+    id: row?.id,
+    status: row?.status,
     name: name || '이름 없음',
     category: CATEGORY_IDS[row?.category] || '',
     categoryLabel,
