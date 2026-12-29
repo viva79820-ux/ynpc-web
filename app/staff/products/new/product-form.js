@@ -1,6 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  digits,
+  formatNumber,
+  PRODUCT_SECTIONS,
+  validateProductDraft,
+} from './product-validation';
 import styles from './page.module.css';
 
 const NOTICE_LABELS = [
@@ -16,26 +22,7 @@ const NOTICE_LABELS = [
   'A/S 책임자와 전화번호',
 ];
 
-const SECTIONS = [
-  ['r1', '기본 정보'],
-  ['r2', '판매가와 재고'],
-  ['r3', '옵션'],
-  ['r4', '상품 사진'],
-  ['r5', '상세페이지'],
-  ['r6', '상품 주요정보'],
-  ['r7', '상품정보제공고시'],
-  ['r8', '배송·반품·교환'],
-  ['r9', 'A/S와 특이사항'],
-];
-
-function digits(value) {
-  return String(value || '').replace(/\D/g, '');
-}
-
-function formatNumber(value) {
-  const d = digits(value);
-  return d ? Number(d).toLocaleString('ko-KR') : '';
-}
+const SECTIONS = PRODUCT_SECTIONS;
 
 function escapeHtml(text) {
   return String(text)
@@ -100,52 +87,54 @@ export default function ProductForm() {
   const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
   const [messageError, setMessageError] = useState(false);
 
-  const optionStock = options.reduce((sum, row) => sum + (Number(digits(row.stock)) || 0), 0);
-  const shownStock = useOptions ? String(optionStock) : stock;
-
-  const checks = useMemo(() => {
-    const detailOk = writeText.trim() || htmlText.trim();
-    const optionOk =
-      !useOptions || (options.length > 0 && options.every((row) => row.name.trim() && digits(row.stock) !== ''));
-    return {
-      r1: Boolean(category && name.trim()),
-      r2: Boolean(digits(price) && digits(shownStock) !== ''),
-      r3: optionOk,
-      r4: Boolean(mainPhoto),
-      r5: Boolean(detailOk),
-      r6: Boolean(
-        condition &&
-          (kc === 'nontarget' || kc === 'exempt' || (kc === 'target' && kcNo.trim())) &&
-          (energy === 'no' || (energy === 'yes' && energyGrade.trim())),
-      ),
-      r7: notice.every((value) => value.trim()),
-      r8: Boolean(shipFee && shipMethod && (shipFee === 'free' || digits(shipAmount))),
-      r9: Boolean(asPhone.trim() && asGuide.trim()),
-    };
-  }, [
-    category,
-    name,
-    price,
-    shownStock,
-    useOptions,
-    options,
-    mainPhoto,
-    writeText,
-    htmlText,
-    condition,
-    kc,
-    kcNo,
-    energy,
-    energyGrade,
-    notice,
-    shipFee,
-    shipMethod,
-    shipAmount,
-    asPhone,
-    asGuide,
-  ]);
-
-  const missing = SECTIONS.filter(([id]) => !checks[id]);
+  const validation = useMemo(
+    () =>
+      validateProductDraft({
+        category,
+        name,
+        price,
+        stock,
+        useOptions,
+        options,
+        hasMainPhoto: Boolean(mainPhoto),
+        writeText,
+        htmlText,
+        condition,
+        kc,
+        kcNo,
+        energy,
+        energyGrade,
+        notice,
+        shipFee,
+        shipMethod,
+        shipAmount,
+        asPhone,
+        asGuide,
+      }),
+    [
+      category,
+      name,
+      price,
+      stock,
+      useOptions,
+      options,
+      mainPhoto,
+      writeText,
+      htmlText,
+      condition,
+      kc,
+      kcNo,
+      energy,
+      energyGrade,
+      notice,
+      shipFee,
+      shipMethod,
+      shipAmount,
+      asPhone,
+      asGuide,
+    ],
+  );
+  const { checks, missing, shownStock } = validation;
 
   photosRef.current = { main: mainPhoto, extra: extraPhotos };
   const missingKey = missing.map(([id]) => id).join(',');
