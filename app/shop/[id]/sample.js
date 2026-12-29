@@ -1,5 +1,28 @@
 // 예시 화면 전용 자료. 운영 상품·DB와 연결하지 않는다.
-export const SAMPLE_ID = 'sample-white-pc';
+// 상세 주소·짧은 이름·분류·가격·품절은 목록 예시 자료를 따른다.
+import { SAMPLE_PRODUCTS } from '../_grid/products';
+
+function catalogId(item) {
+  return item.href.replace(/^\/shop\//, '');
+}
+
+function catalogPrice(item) {
+  return Number(item.price.replace(/[^\d]/g, ''));
+}
+
+function catalogFields(item) {
+  return {
+    id: catalogId(item),
+    category: item.categoryLabel,
+    shortName: item.name,
+    price: catalogPrice(item),
+    soldOut: item.soldOut,
+  };
+}
+
+const WHITE_ITEM = SAMPLE_PRODUCTS.find((item) => item.key === 'white-gaming');
+
+export const SAMPLE_ID = catalogId(WHITE_ITEM);
 
 const SHOP_NOTICE = [
   ['품명 및 모델명', '확인 후 입력'],
@@ -19,12 +42,8 @@ const SHOP_POLICY = [
 ];
 
 export const SAMPLE_PRODUCT = {
-  id: SAMPLE_ID,
-  category: '조립PC',
+  ...catalogFields(WHITE_ITEM),
   name: '영남컴퓨터 화이트 게이밍 조립PC 라이젠 5 5600 RTX 5060 8GB DDR4 16GB SSD 500GB',
-  shortName: '영남컴퓨터 화이트 게이밍 조립PC',
-  price: 1250000,
-  soldOut: false,
   hasPhoto: true,
   shippingFee: '무료배송',
   shippingMethod: '직접배송',
@@ -54,67 +73,11 @@ export const SAMPLE_PRODUCT = {
   policy: SHOP_POLICY,
 };
 
-// 목록 예시의 이름·가격·분류·품절만 옮긴다. 사진·옵션·사양은 없다.
-const LIST_ONLY_PRODUCTS = [
-  {
-    id: 'office-classroom',
-    category: '조립PC',
-    name: '사무·학원용 조립PC',
-    price: 529000,
-    soldOut: false,
-  },
-  {
-    id: 'input-set',
-    category: '주변기기',
-    name: '유선 키보드·마우스 세트',
-    price: 29000,
-    soldOut: false,
-  },
-  {
-    id: 'office-monitor',
-    category: '주변기기',
-    name: '24형 사무용 모니터',
-    price: 129000,
-    soldOut: false,
-  },
-  {
-    id: 'used-mini',
-    category: '중고PC',
-    name: '중고 사무용 미니 PC',
-    price: 219000,
-    soldOut: true,
-  },
-  {
-    id: 'black-gaming',
-    category: '조립PC',
-    name: '블랙 게이밍 조립PC',
-    price: 1180000,
-    soldOut: false,
-  },
-  {
-    id: 'wireless-mouse',
-    category: '주변기기',
-    name: '무선 사무용 마우스',
-    price: 19000,
-    soldOut: false,
-  },
-  {
-    id: 'wired-keyboard',
-    category: '주변기기',
-    name: '유선 사무용 키보드',
-    price: 22000,
-    soldOut: false,
-  },
-];
-
 function listOnlyProduct(item) {
+  const fields = catalogFields(item);
   return {
-    id: item.id,
-    category: item.category,
-    name: item.name,
-    shortName: item.name,
-    price: item.price,
-    soldOut: item.soldOut,
+    ...fields,
+    name: fields.shortName,
     hasPhoto: false,
     shippingFee: '확인 후 입력',
     shippingMethod: '확인 후 입력',
@@ -123,7 +86,7 @@ function listOnlyProduct(item) {
     photoAlt: '',
     photoNote: '상품 사진이 없습니다.',
     options: [],
-    detailTitle: item.name,
+    detailTitle: fields.shortName,
     detailLead: '',
     detailBand: '',
     detailAiNote: '',
@@ -143,10 +106,12 @@ function listOnlyProduct(item) {
   };
 }
 
-const PRODUCTS = {
-  [SAMPLE_ID]: SAMPLE_PRODUCT,
-  ...Object.fromEntries(LIST_ONLY_PRODUCTS.map((item) => [item.id, listOnlyProduct(item)])),
-};
+const PRODUCTS = Object.fromEntries(
+  SAMPLE_PRODUCTS.map((item) => [
+    catalogId(item),
+    item.key === 'white-gaming' ? SAMPLE_PRODUCT : listOnlyProduct(item),
+  ]),
+);
 
 export function getSampleProduct(id) {
   return PRODUCTS[id] || null;
