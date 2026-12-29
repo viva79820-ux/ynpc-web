@@ -89,6 +89,14 @@ record('detail price is integer', detailItem.price === 1250000);
 record('detail sold out is shown', detailItem.soldOut === true);
 record('detail keeps write text', detailItem.detailWrite === '검수 상세');
 record('detail option extra is integer', detailItem.options[0].extra === 0);
+record('detail option stock is integer', detailItem.options[0].stock === 1);
+record(
+  'detail option stock 0 stays 0',
+  detailProductFromPublicRow({
+    ...detail,
+    options: [{ id: 'opt-0', name: '품절 옵션', extra_won: '0', stock_qty: '0' }],
+  }).options[0].stock === 0,
+);
 record(
   'detail photo urls follow saved order',
   detailItem.photoSrcs.join(',') === shopPhotoSrcs(detailItem.id, 2).join(',')

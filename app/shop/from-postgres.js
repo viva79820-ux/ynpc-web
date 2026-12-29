@@ -106,6 +106,7 @@ export function detailProductFromPublicRow(row) {
       id: String(option.id),
       label: text(option.name),
       extra: wholeNumber(option.extra_won) ?? 0,
+      stock: wholeNumber(option.stock_qty),
     })),
     detailTitle: name,
     detailLead: '',

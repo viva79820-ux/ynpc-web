@@ -49,6 +49,21 @@ function ProductPhoto({ src, alt, className, onFail }) {
   );
 }
 
+function optionStock(option) {
+  return Number.isSafeInteger(option?.stock) ? option.stock : null;
+}
+
+function optionSoldOut(option) {
+  return optionStock(option) === 0;
+}
+
+function optionChoiceLabel(option) {
+  const stock = optionStock(option);
+  if (stock == null) return option.label;
+  if (stock === 0) return option.label + ' (품절)';
+  return option.label + ' (재고 ' + stock + ')';
+}
+
 function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   if (!product.options.length) {
     return (
@@ -62,6 +77,8 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   const option = product.options.find((item) => item.id === optionId);
   const extra = option ? option.extra : 0;
   const line = sampleTotal(product.price, extra, qty, optionId);
+  const stock = optionStock(option);
+  const atMax = stock != null && qty >= stock;
 
   return (
     <div className={styles.opt}>
@@ -76,15 +93,15 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
       >
         <option value="">옵션을 선택해 주세요</option>
         {product.options.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.label}
+          <option key={item.id} value={item.id} disabled={optionSoldOut(item)}>
+            {optionChoiceLabel(item)}
           </option>
         ))}
       </select>
       {option ? (
         <div className={styles.pick}>
           <div className={styles.pickTop}>
-            <span>{option.label}</span>
+            <span>{optionChoiceLabel(option)}</span>
             <button type="button" onClick={() => onOption('')}>
               삭제
             </button>
@@ -95,7 +112,12 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
                 −
               </button>
               <output>{qty}</output>
-              <button type="button" aria-label="수량 늘리기" onClick={() => onQty(qty + 1)}>
+              <button
+                type="button"
+                aria-label="수량 늘리기"
+                onClick={() => onQty(qty + 1)}
+                disabled={atMax}
+              >
                 +
               </button>
             </div>
@@ -135,12 +157,16 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
   const totalText = needOption ? '옵션을 선택해 주세요' : formatWon(total);
 
   function changeOption(next) {
+    const nextOption = product.options.find((item) => item.id === next);
+    if (next && optionSoldOut(nextOption)) return;
     setOptionId(next);
     setQty(1);
   }
 
   function changeQty(next) {
-    setQty(Math.max(1, next));
+    const stock = optionStock(option);
+    const capped = stock == null ? next : Math.min(next, stock);
+    setQty(Math.max(1, capped));
   }
 
   return (
