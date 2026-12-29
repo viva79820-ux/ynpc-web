@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingExcludes: {
+    '/*': ['./.auth-test/**/*'],
+    'next-server': ['./.auth-test/**/*'],
+  },
   outputFileTracingIncludes: {
     '/': ['./index.html'],
     '/cases': ['./index.html', './case-pages/cases.html'],
