@@ -15,14 +15,14 @@ export function createReadPhoto(rootDirectory) {
   return async function readPhoto(photoPath) {
     if (!isPhotoPath(photoPath)) return null;
     try {
-      const rootReal = await realpath(root);
+      const rootReal = await realpath(/* turbopackIgnore: true */ root);
       const candidate = path.resolve(rootReal, photoPath);
       if (!isInsideRoot(rootReal, candidate)) return null;
-      const fileReal = await realpath(candidate);
+      const fileReal = await realpath(/* turbopackIgnore: true */ candidate);
       if (!isInsideRoot(rootReal, fileReal)) return null;
-      const info = await lstat(fileReal);
+      const info = await lstat(/* turbopackIgnore: true */ fileReal);
       if (!info.isFile()) return null;
-      const bytes = await readFile(fileReal);
+      const bytes = await readFile(/* turbopackIgnore: true */ fileReal);
       return bytes.byteLength ? new Uint8Array(bytes) : null;
     } catch {
       return null;

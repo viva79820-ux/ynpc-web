@@ -1,4 +1,4 @@
-import { caseTable, categories, dateText, getClient, make, statuses } from './shared.js';
+import { caseTable, categories, dateText, getClient, make, statuses, usePostgresCases } from './shared.js';
 import { mountEditor } from './editor.js';
 
 const main = document.querySelector('main');
@@ -51,10 +51,12 @@ function mountList() {
     state.dataset.label = '상태';
     state.append(make('span', statuses[item.status], 'case-state'));
     const action = make('td');
-    const edit = make('a', '수정', 'btn secondary');
-    edit.href = '/staff/cases/edit?id=' + item.id;
-    edit.setAttribute('aria-label', (item.title || '제목 없음') + ' 수정');
-    action.append(edit);
+    if (!usePostgresCases || item.status === 'draft') {
+      const edit = make('a', '수정', 'btn secondary');
+      edit.href = '/staff/cases/edit?id=' + item.id;
+      edit.setAttribute('aria-label', (item.title || '제목 없음') + ' 수정');
+      action.append(edit);
+    }
     row.append(state, action);
     return row;
   }
@@ -64,21 +66,49 @@ function mountList() {
     if (reset) { offset = 0; rows.replaceChildren(); }
     status.textContent = '시공사례를 불러오는 중입니다.';
     more.hidden = true;
-    let query = client.from(caseTable).select('id,title,category,region,work_date,status')
-      .order('updated_at', { ascending: false }).order('id', { ascending: false })
-      .range(offset, offset + 20);
-    const title = form.elements.title.value.trim().replace(/[\\%_*]/g, '\\$&');
-    if (title) query = query.ilike('title', '%' + title + '%');
-    if (active) query = query.eq('status', active);
-    const { data, error } = await query;
-    if (current !== generation) return;
-    if (error) {
+    const rawTitle = form.elements.title.value.trim();
+    let visible;
+    let hasMore;
+    try {
+      if (usePostgresCases) {
+        const params = new URLSearchParams();
+        if (active) params.set('status', active);
+        if (rawTitle) params.set('title', rawTitle);
+        if (offset) params.set('offset', String(offset));
+        const query = params.toString();
+        const response = await fetch('/api/staff/cases' + (query ? '?' + query : ''), { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (current !== generation) return;
+        if (!response.ok || !body?.ok || !Array.isArray(body.items)) {
+          status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
+          return;
+        }
+        visible = body.items;
+        hasMore = Boolean(body.hasMore);
+      } else {
+        const title = rawTitle.replace(/[\\%_*]/g, '\\$&');
+        let query = client.from(caseTable).select('id,title,category,region,work_date,status')
+          .order('updated_at', { ascending: false }).order('id', { ascending: false })
+          .range(offset, offset + 20);
+        if (title) query = query.ilike('title', '%' + title + '%');
+        if (active) query = query.eq('status', active);
+        const { data, error } = await query;
+        if (current !== generation) return;
+        if (error) {
+          status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
+          return;
+        }
+        visible = data.slice(0, 20);
+        hasMore = data.length > 20;
+      }
+    } catch {
+      if (current !== generation) return;
       status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
       return;
     }
-    rows.append(...data.slice(0, 20).map(displayRow));
-    offset += Math.min(data.length, 20);
-    more.hidden = data.length <= 20;
+    rows.append(...visible.map(displayRow));
+    offset += visible.length;
+    more.hidden = !hasMore;
     status.textContent = offset ? '' : '조건에 맞는 시공사례가 없습니다.';
   }
 
@@ -92,7 +122,17 @@ function mountList() {
   void list(true);
 }
 
-if (!client) {
+if (usePostgresCases) {
+  login.hidden = true;
+  panel.hidden = false;
+  signout.hidden = false;
+  signout.addEventListener('click', async () => {
+    await fetch('/api/auth/sign-out', { method: 'POST' });
+    location.replace('/login');
+  });
+  if (main.dataset.staffView === 'editor') void mountEditor(null, panel);
+  else mountList();
+} else if (!client) {
   loginMessage.textContent = '직원 로그인 연결 설정이 필요합니다.';
 } else {
   loginButton.disabled = false;
