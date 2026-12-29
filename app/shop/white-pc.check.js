@@ -17,6 +17,12 @@ assert(WHITE_PC.policy.some((row) => row[0] === '단순 변심 반품·교환' &
 assert(WHITE_PC.licenseNote === 'Windows 11 정품 라이선스는 별도입니다.', '라이선스 별도 안내가 있어야 한다');
 assert(!JSON.stringify(WHITE_PC).includes('50,000'), '확인되지 않은 설치 추가금은 넣지 않는다');
 assert(!JSON.stringify(WHITE_PC).includes('무료배송'), '확인되지 않은 무료배송은 넣지 않는다');
+assert(!JSON.stringify(WHITE_PC).includes('확인 후 입력'), '내부 확인 문구는 공개 화면에 두지 않는다');
+assert(WHITE_PC.notice.some((row) => row[0] === '품명 및 모델명' && row[1] === WHITE_PC.name), '고시 품명은 확인된 상품명을 쓴다');
+assert(WHITE_PC.notice.some((row) => row[0] === 'KC 인증 정보' && row[1] === '상담으로 안내'), 'KC 인증은 상담으로 안내한다');
+assert(WHITE_PC.notice.some((row) => row[0] === '제조자' && row[1] === '상담으로 안내'), '제조자는 상담으로 안내한다');
+assert(WHITE_PC.notice.some((row) => row[0] === '제조국' && row[1] === '상담으로 안내'), '제조국은 상담으로 안내한다');
+assert(WHITE_PC.notice.some((row) => row[0] === '품질보증기준' && row[1] === '상담으로 안내'), '품질보증기준은 상담으로 안내한다');
 assert(productTotal(WHITE_PC.price, 0, 1, '') === 0, '옵션 전에는 합계를 계산하지 않는다');
 assert(productTotal(WHITE_PC.price, 0, 2, 'win11') === 2500000, '수량 2 합계는 2,500,000원이다');
 
