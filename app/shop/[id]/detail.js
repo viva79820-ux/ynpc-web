@@ -154,7 +154,7 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
     if (!hasOptions) return product.price;
     return sampleTotal(product.price, option ? option.extra : 0, qty, optionId);
   }, [hasOptions, product.price, option, qty, optionId]);
-  const totalText = needOption ? '옵션을 선택해 주세요' : formatWon(total);
+  const totalText = product.soldOut ? '품절' : needOption ? '옵션을 선택해 주세요' : formatWon(total);
 
   function changeOption(next) {
     const nextOption = product.options.find((item) => item.id === next);
