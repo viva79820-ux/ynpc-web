@@ -1,3 +1,5 @@
+import { applicableOfficeEquipmentFields } from './disclosure-fields.js';
+
 export const PRODUCT_SECTIONS = [
   ['r1', '기본 정보'],
   ['r2', '판매가와 재고'],
@@ -59,6 +61,52 @@ function text(value) {
   return String(value ?? '').trim();
 }
 
+export const NOTICE_ITEM_OFFICE = 'office';
+export const NOTICE_ITEM_OTHER = 'other';
+
+// 식별부호가 없으면 비울 수 있다는 고시 정의 안내를 따른다.
+const OPTIONAL_DISCLOSURE_KEYS = new Set(['kcIdentifier']);
+
+export function staffDisclosureFlags(input = {}) {
+  return {
+    kcTarget: input.kc === 'target',
+    kcExempt: input.kc === 'exempt',
+    energyGradeTarget: input.energy === 'yes',
+    imported: input.imported === 'yes',
+    parallelImport: input.parallelImport === 'yes',
+    portable: input.portable === 'yes',
+  };
+}
+
+export function visibleOfficeEquipmentValueFields(input = {}) {
+  if (input.noticeItem !== NOTICE_ITEM_OFFICE) return [];
+  return applicableOfficeEquipmentFields(staffDisclosureFlags(input)).filter((field) => {
+    if (field.role !== 'value') return false;
+    // 병행수입은 직원이 고르는 조건으로 받고, 수입자는 병행수입이 아니라고 확인된 뒤에만 보여 준다.
+    if (field.key === 'parallelImport') return false;
+    if (field.key === 'importer' && input.parallelImport !== 'no') return false;
+    return true;
+  });
+}
+
+function disclosureValues(input) {
+  return input.disclosure && typeof input.disclosure === 'object' ? input.disclosure : {};
+}
+
+function officeNoticeComplete(input) {
+  if (input.noticeItem !== NOTICE_ITEM_OFFICE) return false;
+  if (input.imported !== 'yes' && input.imported !== 'no') return false;
+  if (input.imported === 'yes' && input.parallelImport !== 'yes' && input.parallelImport !== 'no') {
+    return false;
+  }
+  if (input.portable !== 'yes' && input.portable !== 'no') return false;
+  const values = disclosureValues(input);
+  return visibleOfficeEquipmentValueFields(input).every((field) => {
+    if (OPTIONAL_DISCLOSURE_KEYS.has(field.key)) return true;
+    return Boolean(text(values[field.key]));
+  });
+}
+
 function numberIssue(label, value, required) {
   const parsed = parseWholeNumber(value);
   if (parsed.status === 'empty') return required ? label : null;
@@ -98,8 +146,6 @@ export function productSectionChecks(input = {}) {
           enteredWholeNumber(row?.stock) !== null &&
           (text(row?.extra) === '' || enteredWholeNumber(row?.extra) !== null),
       ));
-  const notice = Array.isArray(input.notice) ? input.notice : [];
-
   return {
     r1: Boolean(input.category && text(input.name)),
     r2: enteredWholeNumber(input.price) !== null && enteredWholeNumber(shownStock) !== null,
@@ -113,7 +159,7 @@ export function productSectionChecks(input = {}) {
           (input.kc === 'target' && text(input.kcNo))) &&
         (input.energy === 'no' || (input.energy === 'yes' && text(input.energyGrade))),
     ),
-    r7: notice.length > 0 && notice.every((value) => text(value)),
+    r7: officeNoticeComplete(input),
     r8: Boolean(
       input.shipFee &&
         input.shipMethod &&

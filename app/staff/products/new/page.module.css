@@ -496,6 +496,11 @@
   font-size: 15px;
 }
 
+.grid2 label .hint {
+  display: block;
+  font-weight: 400;
+}
+
 .grade {
   display: block;
   margin-top: 11px;

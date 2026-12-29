@@ -1,28 +1,37 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { OFFICE_EQUIPMENT_FIELDS, OFFICE_EQUIPMENT_NOTICE } from './disclosure-fields';
 import {
   formatNumber,
+  NOTICE_ITEM_OFFICE,
+  NOTICE_ITEM_OTHER,
   parseWholeNumber,
   PRODUCT_SECTIONS,
   validateProductDraft,
+  visibleOfficeEquipmentValueFields,
 } from './product-validation';
 import styles from './page.module.css';
 
-const NOTICE_LABELS = [
-  '품명 및 모델명',
-  'KC 인증 정보',
-  '정격전압·소비전력',
-  '동일 모델 출시 시기',
-  '제조자',
-  '제조국',
-  '크기·무게',
-  '주요 사양',
-  '품질보증기준',
-  'A/S 책임자와 전화번호',
-];
-
 const SECTIONS = PRODUCT_SECTIONS;
+
+function emptyDisclosure() {
+  return Object.fromEntries(
+    OFFICE_EQUIPMENT_FIELDS.filter((field) => field.role === 'value').map((field) => [field.key, '']),
+  );
+}
+
+function ChoiceSeg({ value, onChange, options }) {
+  return (
+    <div className={styles.seg}>
+      {options.map(([id, label]) => (
+        <button key={id || 'unknown'} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function escapeHtml(text) {
   return String(text)
@@ -71,9 +80,11 @@ export default function ProductForm() {
   const [kcNo, setKcNo] = useState('');
   const [energy, setEnergy] = useState('');
   const [energyGrade, setEnergyGrade] = useState('');
-  const [notice, setNotice] = useState(() =>
-    NOTICE_LABELS.map((_, i) => (i === 9 ? '010-4788-2336' : '')),
-  );
+  const [noticeItem, setNoticeItem] = useState('');
+  const [imported, setImported] = useState('');
+  const [parallelImport, setParallelImport] = useState('');
+  const [portable, setPortable] = useState('');
+  const [disclosure, setDisclosure] = useState(emptyDisclosure);
   const [shipFee, setShipFee] = useState('');
   const [shipAmount, setShipAmount] = useState('3,000');
   const [islandFee, setIslandFee] = useState('');
@@ -104,7 +115,11 @@ export default function ProductForm() {
         kcNo,
         energy,
         energyGrade,
-        notice,
+        noticeItem,
+        imported,
+        parallelImport,
+        portable,
+        disclosure,
         shipFee,
         shipMethod,
         shipAmount,
@@ -129,7 +144,11 @@ export default function ProductForm() {
       kcNo,
       energy,
       energyGrade,
-      notice,
+      noticeItem,
+      imported,
+      parallelImport,
+      portable,
+      disclosure,
       shipFee,
       shipMethod,
       shipAmount,
@@ -244,8 +263,8 @@ export default function ProductForm() {
               <span className={styles.badge}>초안</span>
             </div>
             <p className={styles.note}>
-              로컬 화면 초안입니다. 실제 저장, 사진 올리기, 판매 시작은 준비 중입니다. 고시 항목은 시안 기준이며
-              공정거래위원회 고시 확인 전입니다.
+              로컬 화면 초안입니다. 실제 저장, 사진 올리기, 판매 시작은 준비 중입니다. 사무용기기 고시 항목은
+              공정거래위원회고시 제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
             <form
               className={styles.reg}
@@ -654,25 +673,111 @@ export default function ProductForm() {
                 <section className={`${styles.card} ${styles.section}`} id="r7">
                   <h2>상품정보제공고시</h2>
                   <div className={styles.field}>
-                    <span className={styles.label}>
-                      고시 항목<i className={styles.req}>*</i>
-                    </span>
+                    <label className={styles.label} htmlFor="notice-item">
+                      고시 품목<i className={styles.req}>*</i>
+                    </label>
                     <div>
-                      <div className={styles.grid2}>
-                        {NOTICE_LABELS.map((label, index) => (
-                          <label key={label}>
-                            {label}
-                            <input
-                              value={notice[index]}
-                              onChange={(event) =>
-                                setNotice((prev) => prev.map((value, i) => (i === index ? event.target.value : value)))
-                              }
-                            />
-                          </label>
-                        ))}
-                      </div>
+                      <select
+                        id="notice-item"
+                        value={noticeItem}
+                        onChange={(event) => setNoticeItem(event.target.value)}
+                      >
+                        <option value="">선택해 주세요</option>
+                        <option value={NOTICE_ITEM_OFFICE}>{OFFICE_EQUIPMENT_NOTICE.itemGroupName}</option>
+                        <option value={NOTICE_ITEM_OTHER}>다른 품목</option>
+                      </select>
+                      <p className={styles.hint}>
+                        판매 분류와 따로 고릅니다. 확인되지 않은 품목의 항목과 인증값은 채우지 않습니다.
+                      </p>
                     </div>
                   </div>
+                  {noticeItem === NOTICE_ITEM_OFFICE ? (
+                    <>
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          수입 여부<i className={styles.req}>*</i>
+                        </span>
+                        <ChoiceSeg
+                          value={imported}
+                          onChange={setImported}
+                          options={[
+                            ['', '미확인'],
+                            ['yes', '수입품'],
+                            ['no', '해당 없음'],
+                          ]}
+                        />
+                      </div>
+                      {imported === 'yes' ? (
+                        <div className={styles.field}>
+                          <span className={styles.label}>
+                            병행수입 여부<i className={styles.req}>*</i>
+                          </span>
+                          <ChoiceSeg
+                            value={parallelImport}
+                            onChange={setParallelImport}
+                            options={[
+                              ['', '미확인'],
+                              ['yes', '병행수입'],
+                              ['no', '해당 없음'],
+                            ]}
+                          />
+                        </div>
+                      ) : null}
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          휴대형 여부<i className={styles.req}>*</i>
+                        </span>
+                        <ChoiceSeg
+                          value={portable}
+                          onChange={setPortable}
+                          options={[
+                            ['', '미확인'],
+                            ['yes', '휴대형'],
+                            ['no', '해당 없음'],
+                          ]}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          고시 항목<i className={styles.req}>*</i>
+                        </span>
+                        <div>
+                          <p className={styles.hint}>
+                            KC 인증과 에너지소비효율등급은 상품 주요정보의 직원 선택을 따릅니다.
+                          </p>
+                          <div className={styles.grid2}>
+                            {visibleOfficeEquipmentValueFields({
+                              noticeItem,
+                              kc,
+                              energy,
+                              imported,
+                              parallelImport,
+                              portable,
+                            }).map((field) => (
+                              <label key={field.key}>
+                                {field.label}
+                                {field.key === 'kcIdentifier' ? null : <i className={styles.req}>*</i>}
+                                <input
+                                  id={`disclosure-${field.key}`}
+                                  value={disclosure[field.key] ?? ''}
+                                  onChange={(event) =>
+                                    setDisclosure((prev) => ({ ...prev, [field.key]: event.target.value }))
+                                  }
+                                />
+                                {field.hint ? <span className={styles.hint}>{field.hint}</span> : null}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                  {noticeItem === NOTICE_ITEM_OTHER ? (
+                    <div className={styles.field}>
+                      <span className={styles.label}>고시 항목</span>
+                      <p className={styles.hint}>이 품목의 고시 항목은 아직 연결하지 않았습니다.</p>
+                    </div>
+                  ) : null}
                 </section>
 
                 <section className={`${styles.card} ${styles.section}`} id="r8">

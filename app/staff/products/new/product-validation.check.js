@@ -5,9 +5,35 @@ import {
   parseWholeNumber,
   sumOptionStock,
   validateProductDraft,
+  visibleOfficeEquipmentValueFields,
 } from './product-validation.js';
 
+function officeDisclosure(overrides = {}) {
+  return {
+    productName: '검수 조립PC',
+    modelName: 'YN-TEST',
+    ratedVoltage: '220V',
+    powerConsumption: '500W',
+    releaseYearMonth: '2026-01',
+    manufacturer: '확인 제조자',
+    countryOfManufacture: '대한민국',
+    size: '400x200x400mm',
+    mainSpecs: '확인 사양',
+    warranty: '확인 보증',
+    asManagerPhone: '010-4788-2336',
+    kcMark: '',
+    kcIdentifier: '',
+    kcExempt: '',
+    energyGrade: '',
+    importer: '',
+    parallelImport: '',
+    weight: '',
+    ...overrides,
+  };
+}
+
 function filled(overrides = {}) {
+  const { disclosure: disclosureOverrides, ...rest } = overrides;
   return {
     category: '조립PC',
     name: '검수 조립PC',
@@ -23,7 +49,11 @@ function filled(overrides = {}) {
     kcNo: '',
     energy: 'no',
     energyGrade: '',
-    notice: Array.from({ length: 10 }, () => '확인값'),
+    noticeItem: 'office',
+    imported: 'no',
+    parallelImport: '',
+    portable: 'no',
+    disclosure: officeDisclosure(disclosureOverrides),
     shipFee: 'free',
     shipMethod: '직접배송',
     shipAmount: '3,000',
@@ -32,7 +62,7 @@ function filled(overrides = {}) {
     exchangeFee: '6,000',
     asPhone: '010-4788-2336',
     asGuide: 'A/S 필요 시 전화 문의 주시기 바랍니다.',
-    ...overrides,
+    ...rest,
   };
 }
 
@@ -141,23 +171,131 @@ assert(
 
 assert(
   'kc-target-empty-no',
-  missingProductSections(filled({ kc: 'target', kcNo: '' })).some(([id]) => id === 'r6'),
+  missingProductSections(filled({ kc: 'target', kcNo: '', disclosure: { kcMark: 'KC 인증' } })).some(
+    ([id]) => id === 'r6',
+  ),
 );
-assert('kc-target-with-no', missingProductSections(filled({ kc: 'target', kcNo: 'SU-TEST-001' })).length === 0);
+assert(
+  'kc-target-with-no',
+  missingProductSections(filled({ kc: 'target', kcNo: 'SU-TEST-001', disclosure: { kcMark: 'KC 인증' } })).length ===
+    0,
+);
 assert('kc-nontarget-without-no', missingProductSections(filled({ kc: 'nontarget', kcNo: '' })).length === 0);
-assert('kc-exempt-without-no', missingProductSections(filled({ kc: 'exempt', kcNo: '' })).length === 0);
+assert(
+  'kc-exempt-without-no',
+  missingProductSections(filled({ kc: 'exempt', kcNo: '', disclosure: { kcExempt: '면제 확인' } })).length === 0,
+);
 assert('kc-unknown', missingProductSections(filled({ kc: '' })).some(([id]) => id === 'r6'));
 
 assert(
   'energy-yes-empty-grade',
-  missingProductSections(filled({ energy: 'yes', energyGrade: '' })).some(([id]) => id === 'r6'),
+  missingProductSections(filled({ energy: 'yes', energyGrade: '', disclosure: { energyGrade: '1등급' } })).some(
+    ([id]) => id === 'r6',
+  ),
 );
 assert(
   'energy-yes-with-grade',
-  missingProductSections(filled({ energy: 'yes', energyGrade: '1등급' })).length === 0,
+  missingProductSections(filled({ energy: 'yes', energyGrade: '1등급', disclosure: { energyGrade: '1등급' } }))
+    .length === 0,
 );
 assert('energy-no-without-grade', missingProductSections(filled({ energy: 'no', energyGrade: '' })).length === 0);
 assert('energy-unknown', missingProductSections(filled({ energy: '' })).some(([id]) => id === 'r6'));
+
+assert('notice-item-empty', missingProductSections(filled({ noticeItem: '' })).some(([id]) => id === 'r7'));
+assert('notice-item-other', missingProductSections(filled({ noticeItem: 'other' })).some(([id]) => id === 'r7'));
+assert(
+  'notice-does-not-follow-sale-category',
+  missingProductSections(filled({ category: '조립PC', noticeItem: '' })).some(([id]) => id === 'r7'),
+);
+assert('imported-unknown', missingProductSections(filled({ imported: '' })).some(([id]) => id === 'r7'));
+assert('portable-unknown', missingProductSections(filled({ portable: '' })).some(([id]) => id === 'r7'));
+assert(
+  'imported-no-hides-importer',
+  !visibleOfficeEquipmentValueFields(filled({ imported: 'no' })).some((field) => field.key === 'importer'),
+);
+assert(
+  'imported-unknown-hides-importer',
+  !visibleOfficeEquipmentValueFields(filled({ imported: '' })).some((field) => field.key === 'importer'),
+);
+assert(
+  'imported-yes-parallel-unknown-hides-importer',
+  missingProductSections(filled({ imported: 'yes', parallelImport: '' })).some(([id]) => id === 'r7') &&
+    !visibleOfficeEquipmentValueFields(filled({ imported: 'yes', parallelImport: '' })).some(
+      (field) => field.key === 'importer',
+    ),
+);
+assert(
+  'imported-yes-parallel-no-requires-importer',
+  missingProductSections(filled({ imported: 'yes', parallelImport: 'no' })).some(([id]) => id === 'r7'),
+);
+assert(
+  'imported-yes-parallel-no-with-importer',
+  missingProductSections(
+    filled({ imported: 'yes', parallelImport: 'no', disclosure: { importer: '확인 수입자' } }),
+  ).length === 0,
+);
+assert(
+  'parallel-yes-hides-importer',
+  missingProductSections(filled({ imported: 'yes', parallelImport: 'yes' })).length === 0 &&
+    !visibleOfficeEquipmentValueFields(filled({ imported: 'yes', parallelImport: 'yes' })).some(
+      (field) => field.key === 'importer',
+    ),
+);
+assert(
+  'portable-yes-requires-weight',
+  missingProductSections(filled({ portable: 'yes' })).some(([id]) => id === 'r7'),
+);
+assert(
+  'portable-yes-with-weight',
+  missingProductSections(filled({ portable: 'yes', disclosure: { weight: '1.2kg' } })).length === 0,
+);
+assert(
+  'portable-no-hides-weight',
+  !visibleOfficeEquipmentValueFields(filled({ portable: 'no' })).some((field) => field.key === 'weight'),
+);
+assert(
+  'kc-unknown-hides-mark',
+  !visibleOfficeEquipmentValueFields(filled({ kc: '' })).some((field) => field.key === 'kcMark'),
+);
+assert(
+  'kc-nontarget-hides-mark',
+  missingProductSections(filled({ kc: 'nontarget' })).length === 0 &&
+    !visibleOfficeEquipmentValueFields(filled({ kc: 'nontarget' })).some((field) => field.key === 'kcMark'),
+);
+assert(
+  'kc-target-requires-mark',
+  missingProductSections(filled({ kc: 'target', kcNo: 'SU-TEST-001' })).some(([id]) => id === 'r7'),
+);
+assert(
+  'kc-target-identifier-optional',
+  missingProductSections(
+    filled({ kc: 'target', kcNo: 'SU-TEST-001', disclosure: { kcMark: 'KC 인증', kcIdentifier: '' } }),
+  ).length === 0,
+);
+assert(
+  'kc-exempt-requires-fact',
+  missingProductSections(filled({ kc: 'exempt' })).some(([id]) => id === 'r7'),
+);
+assert(
+  'energy-no-hides-grade-field',
+  !visibleOfficeEquipmentValueFields(filled({ energy: 'no' })).some((field) => field.key === 'energyGrade'),
+);
+assert(
+  'energy-yes-requires-notice-grade',
+  missingProductSections(filled({ energy: 'yes', energyGrade: '1등급' })).some(([id]) => id === 'r7'),
+);
+assert(
+  'hidden-empty-values-do-not-block',
+  missingProductSections(
+    filled({
+      disclosure: { importer: '', weight: '', kcMark: '', energyGrade: '' },
+    }),
+  ).length === 0,
+);
+assert(
+  'missing-always-field',
+  missingProductSections(filled({ disclosure: { productName: '' } })).some(([id]) => id === 'r7'),
+);
 
 assert(
   'paid-ship-empty-amount',
