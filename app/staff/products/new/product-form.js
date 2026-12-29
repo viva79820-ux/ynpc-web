@@ -60,9 +60,15 @@ function emptyOption() {
 function draftLoadMessage(status) {
   if (status === 401) return '로그인이 필요합니다.';
   if (status === 403) return '직원만 볼 수 있습니다.';
-  if (status === 404) return '초안을 찾을 수 없습니다.';
+  if (status === 404) return '상품을 찾을 수 없습니다.';
   if (status === 503) return '판매관리 연결 설정이 필요합니다.';
-  return '초안을 불러오지 못했습니다.';
+  return '상품을 불러오지 못했습니다.';
+}
+
+function loadedProductMessage(status) {
+  if (status === 'on_sale') return '판매 중 상품을 불러왔습니다.';
+  if (status === 'stopped') return '판매 중지 상품을 불러왔습니다.';
+  return '임시저장 초안을 불러왔습니다.';
 }
 
 export default function ProductForm({ requestedId = '' }) {
@@ -108,6 +114,7 @@ export default function ProductForm({ requestedId = '' }) {
   const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
   const [messageError, setMessageError] = useState(false);
   const [draftId, setDraftId] = useState('');
+  const [productStatus, setProductStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedMainPhotoRef, setSavedMainPhotoRef] = useState('');
   const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState([]);
@@ -227,18 +234,19 @@ export default function ProductForm({ requestedId = '' }) {
       setDraftLoadState('loading');
       setDraftLoadError('');
       try {
-        const response = await fetch(`/api/staff/products/drafts/${encodeURIComponent(requestedId)}`, {
+        const response = await fetch(`/api/staff/products/${encodeURIComponent(requestedId)}`, {
           cache: 'no-store',
         });
         const body = await response.json().catch(() => ({}));
         if (cancelled) return;
-        if (!response.ok || !body?.ok || !body.draft?.id) {
+        if (!response.ok || !body?.ok || !body.product?.id) {
           setDraftLoadError(body?.message || draftLoadMessage(response.status));
           setDraftLoadState('error');
           return;
         }
-        const draft = body.draft;
+        const draft = body.product;
         setDraftId(draft.id);
+        setProductStatus(draft.status || '');
         setCategory(draft.category || '');
         setName(draft.name || '');
         setPrice(draft.price || '');
@@ -276,12 +284,12 @@ export default function ProductForm({ requestedId = '' }) {
         setAsPhone(draft.asPhone || '');
         setAsGuide(draft.asGuide || '');
         setSpecial(draft.special || '');
-        setMessage('임시저장 초안을 불러왔습니다.');
+        setMessage(loadedProductMessage(draft.status));
         setMessageError(false);
         setDraftLoadState('ready');
       } catch {
         if (cancelled) return;
-        setDraftLoadError('초안을 불러오지 못했습니다.');
+        setDraftLoadError('상품을 불러오지 못했습니다.');
         setDraftLoadState('error');
       }
     }
@@ -440,10 +448,15 @@ export default function ProductForm({ requestedId = '' }) {
     };
   }
 
+  const editingListedProduct = productStatus === 'on_sale' || productStatus === 'stopped';
+
   async function persistDraft() {
     if (draftLoadState !== 'ready') {
       setMessageError(true);
-      setMessage(draftLoadError || '초안을 불러온 뒤에 저장할 수 있습니다.');
+      setMessage(draftLoadError || '상품을 불러온 뒤에 저장할 수 있습니다.');
+      return '';
+    }
+    if (productStatus === 'on_sale' && saleStartBlocked()) {
       return '';
     }
     const invalidNumbers = [price, stock, shipAmount, islandFee, returnFee, exchangeFee]
@@ -462,12 +475,19 @@ export default function ProductForm({ requestedId = '' }) {
     setMessage('사진을 올리는 중입니다.');
     try {
       const photoRefs = await uploadPendingPhotos();
-      setMessage('임시저장 중입니다.');
-      const response = await fetch('/api/staff/products/drafts', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(draftPayload(photoRefs)),
-      });
+      setMessage(editingListedProduct ? '상품을 저장하는 중입니다.' : '임시저장 중입니다.');
+      const payload = draftPayload(photoRefs);
+      const response = editingListedProduct
+        ? await fetch(`/api/staff/products/${encodeURIComponent(draftId)}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+        : await fetch('/api/staff/products/drafts', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
       const body = await response.json().catch(() => ({}));
       if (response.status === 401) {
         setMessageError(true);
@@ -481,14 +501,21 @@ export default function ProductForm({ requestedId = '' }) {
       }
       if (!response.ok || !body?.ok || !body.product?.id) {
         setMessageError(true);
-        setMessage(body?.message || '임시저장하지 못했습니다.');
+        setMessage(body?.message || (editingListedProduct ? '상품을 저장하지 못했습니다.' : '임시저장하지 못했습니다.'));
         return '';
       }
       setDraftId(body.product.id);
+      if (body.product.status) setProductStatus(body.product.status);
       return body.product.id;
     } catch (error) {
       setMessageError(true);
-      setMessage(typeof error?.status === 'number' ? error.message : '임시저장하지 못했습니다.');
+      setMessage(
+        typeof error?.status === 'number'
+          ? error.message
+          : editingListedProduct
+            ? '상품을 저장하지 못했습니다.'
+            : '임시저장하지 못했습니다.',
+      );
       return '';
     } finally {
       setSaving(false);
@@ -497,7 +524,7 @@ export default function ProductForm({ requestedId = '' }) {
 
   async function saveDraft() {
     const id = await persistDraft();
-    if (id) setMessage('임시저장했습니다.');
+    if (id) setMessage(editingListedProduct ? '상품을 저장했습니다.' : '임시저장했습니다.');
   }
 
   async function startSale() {
@@ -574,17 +601,19 @@ export default function ProductForm({ requestedId = '' }) {
           </div>
           <main className={styles.main}>
             <div className={styles.hd}>
-              <h1>상품 등록</h1>
-              <span className={styles.badge}>초안</span>
+              <h1>{editingListedProduct ? '상품 수정' : '상품 등록'}</h1>
+              <span className={styles.badge}>
+                {productStatus === 'on_sale' ? '판매 중' : productStatus === 'stopped' ? '판매 중지' : '초안'}
+              </span>
             </div>
             <p className={styles.note}>
-              임시저장과 판매 시작은 직원 로그인 뒤에 됩니다. 사진은 저장할 때 올리고, 이미 올린 사진은 다시 올리지
-              않습니다. 사무용기기 고시 항목은 공정거래위원회고시 제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은
-              직원이 확인한 값만 입력합니다.
+              임시저장과 판매 시작은 직원 로그인 뒤에 됩니다. 판매 중이거나 판매 중지된 상품은 같은 화면에서 수정합니다.
+              사진은 저장할 때 올리고, 이미 올린 사진은 다시 올리지 않습니다. 사무용기기 고시 항목은 공정거래위원회고시
+              제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
             {draftLoadState === 'loading' ? (
               <p className={styles.note} aria-live="polite">
-                {requestedId ? '초안을 불러오는 중입니다.' : '판매 기준을 불러오는 중입니다.'}
+                {requestedId ? '상품을 불러오는 중입니다.' : '판매 기준을 불러오는 중입니다.'}
               </p>
             ) : null}
             {draftLoadState === 'error' ? (
@@ -598,7 +627,8 @@ export default function ProductForm({ requestedId = '' }) {
               noValidate
               onSubmit={(event) => {
                 event.preventDefault();
-                startSale();
+                if (editingListedProduct) saveDraft();
+                else startSale();
               }}
             >
               <div>
@@ -1297,17 +1327,29 @@ export default function ProductForm({ requestedId = '' }) {
                   <button type="button" className={styles.btnLine} onClick={() => setDetailMode('preview')}>
                     미리보기
                   </button>
-                  <button
-                    type="button"
-                    className={styles.btnLine}
-                    onClick={saveDraft}
-                    disabled={saving || draftLoadState !== 'ready'}
-                  >
-                    임시저장
-                  </button>
-                  <button className={styles.btn} type="submit" disabled={saving || draftLoadState !== 'ready'}>
-                    판매 시작
-                  </button>
+                  {editingListedProduct ? (
+                    <button
+                      className={styles.btn}
+                      type="submit"
+                      disabled={saving || draftLoadState !== 'ready'}
+                    >
+                      저장
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.btnLine}
+                        onClick={saveDraft}
+                        disabled={saving || draftLoadState !== 'ready'}
+                      >
+                        임시저장
+                      </button>
+                      <button className={styles.btn} type="submit" disabled={saving || draftLoadState !== 'ready'}>
+                        판매 시작
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
               <aside className={`${styles.card} ${styles.side}`}>

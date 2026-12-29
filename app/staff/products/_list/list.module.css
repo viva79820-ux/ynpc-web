@@ -150,6 +150,13 @@
   font-weight: 700;
 }
 
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .list .detail {
   color: #0859df;
   font-weight: 700;
