@@ -1,5 +1,7 @@
 /** 상품 임시저장. 공개 API와 운영 DB 연결은 하지 않는다. */
 
+import { sanitizeShopProductHtml } from './sanitize-shop-product-html.js';
+
 const isUuid = (value) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value || '');
 const MAX_WHOLE = '9007199254740991';
 const GROUPED_WHOLE = /^(?:0|[1-9]\d{0,2}(?:,\d{3})+)$/;
@@ -171,7 +173,7 @@ export function normalizeShopProductDraft(input = {}) {
     mainPhotoRef: photoRef(input.mainPhotoRef),
     detailMode: oneOf(input.detailMode, ['write', 'html'], '상세페이지 방식') || 'write',
     detailWrite: text(input.writeText),
-    detailHtml: text(input.htmlText),
+    detailHtml: sanitizeShopProductHtml(input.htmlText),
     condition: oneOf(input.condition, ['new', 'used'], '상품 상태'),
     modelName: text(input.model),
     brand: text(input.brand),

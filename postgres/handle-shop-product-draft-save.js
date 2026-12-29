@@ -23,7 +23,7 @@ function denied(access) {
   return jsonResult(status, { ok: false });
 }
 
-// 서버 허용 태그 처리가 연결되기 전에는 HTML을 응답에 넣지 않는다.
+// 저장 HTML은 서버에서 정리한다. 이 초안 응답에는 HTML을 넣지 않는다.
 function publicProduct(saved) {
   const product = {};
   for (const key of PUBLIC_PRODUCT_KEYS) {
