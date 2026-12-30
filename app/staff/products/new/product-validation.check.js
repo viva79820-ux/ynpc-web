@@ -1,8 +1,10 @@
 import {
   enteredDigits,
   formatNumber,
+  missingProductItems,
   missingProductSections,
   parseWholeNumber,
+  saleStartMissingItems,
   sumOptionStock,
   validateProductDraft,
   visibleOfficeEquipmentValueFields,
@@ -343,5 +345,186 @@ const negativePrice = validateProductDraft(filled({ price: '-1' }));
 assert('negative-price-issue', negativePrice.numberIssues.includes('판매가'));
 const overflowShip = validateProductDraft(filled({ shipFee: 'paid', shipAmount: '9007199254740992' }));
 assert('overflow-ship-issue', overflowShip.numberIssues.includes('배송비'));
+
+function itemFields(input) {
+  return missingProductItems(input).map((item) => item.field);
+}
+
+function itemSections(input) {
+  return [...new Set(missingProductItems(input).map((item) => item.sectionId))];
+}
+
+function sameSections(input) {
+  return itemSections(input).join(',') === missingProductSections(input).map(([id]) => id).join(',');
+}
+
+assert('filled-items-empty', missingProductItems(filled()).length === 0);
+assert('filled-sections-match', sameSections(filled()));
+assert('empty-sections-match', sameSections({}));
+assert('empty-lists-category', itemFields({}).includes('분류'));
+assert('empty-lists-name', itemFields({}).includes('상품명'));
+assert('empty-lists-price', itemFields({}).includes('판매가'));
+assert('empty-lists-stock', itemFields({}).includes('재고 수량'));
+assert('empty-skips-options', !itemFields({}).includes('옵션 1 이름'));
+assert('price-zero-not-listed', !itemFields(filled({ price: '0' })).includes('판매가'));
+assert('price-empty-listed', itemFields(filled({ price: '' })).includes('판매가'));
+assert('stock-zero-not-listed', !itemFields(filled({ stock: '0' })).includes('재고 수량'));
+assert('stock-empty-listed', itemFields(filled({ stock: '' })).includes('재고 수량'));
+assert('price-invalid-listed', missingProductItems(filled({ price: '-1' })).some((item) => item.field === '판매가' && item.kind === 'invalid'));
+assert(
+  'options-unused-hides-option-fields',
+  !itemFields(filled({ useOptions: false, options: [{ name: '', extra: '', stock: '' }] })).some((field) =>
+    field.startsWith('옵션'),
+  ),
+);
+assert(
+  'options-used-lists-name-and-stock',
+  itemFields(
+    filled({
+      useOptions: true,
+      stock: '',
+      options: [{ name: '', extra: '0', stock: '' }],
+    }),
+  ).includes('옵션 1 이름') &&
+    itemFields(
+      filled({
+        useOptions: true,
+        stock: '',
+        options: [{ name: '', extra: '0', stock: '' }],
+      }),
+    ).includes('옵션 1 재고'),
+);
+assert(
+  'options-used-zero-stock-ok',
+  missingProductItems(
+    filled({
+      useOptions: true,
+      stock: '',
+      options: [{ name: '기본', extra: '0', stock: '0' }],
+    }),
+  ).length === 0,
+);
+assert(
+  'options-used-hides-product-stock',
+  !itemFields(
+    filled({
+      useOptions: true,
+      stock: '',
+      options: [{ name: '기본', extra: '0', stock: '1' }],
+    }),
+  ).includes('재고 수량'),
+);
+assert('kc-nontarget-hides-number', !itemFields(filled({ kc: 'nontarget', kcNo: '' })).includes('인증 번호'));
+assert('kc-target-lists-number', itemFields(filled({ kc: 'target', kcNo: '', disclosure: { kcMark: 'KC 인증' } })).includes('인증 번호'));
+assert('kc-unknown-lists-status', itemFields(filled({ kc: '' })).includes('KC 인증'));
+assert('energy-no-hides-grade', !itemFields(filled({ energy: 'no', energyGrade: '' })).includes('등급'));
+assert(
+  'energy-yes-lists-grade',
+  itemFields(filled({ energy: 'yes', energyGrade: '', disclosure: { energyGrade: '1등급' } })).includes('등급'),
+);
+assert('notice-office-lists-product-name', itemFields(filled({ disclosure: { productName: '' } })).includes('품명'));
+assert(
+  'notice-hides-importer-when-not-imported',
+  !itemFields(filled({ imported: 'no' })).includes('수입자'),
+);
+assert(
+  'notice-lists-importer-when-imported-not-parallel',
+  itemFields(filled({ imported: 'yes', parallelImport: 'no' })).includes('수입자'),
+);
+assert(
+  'notice-hides-weight-when-not-portable',
+  !itemFields(filled({ portable: 'no' })).includes('무게'),
+);
+assert('notice-lists-weight-when-portable', itemFields(filled({ portable: 'yes' })).includes('무게'));
+assert(
+  'kc-target-lists-notice-mark',
+  itemFields(filled({ kc: 'target', kcNo: 'SU-TEST-001' })).includes('KC 마크'),
+);
+assert(
+  'kc-nontarget-hides-notice-mark',
+  !itemFields(filled({ kc: 'nontarget' })).includes('KC 마크'),
+);
+assert(
+  'energy-yes-lists-notice-grade',
+  itemFields(filled({ energy: 'yes', energyGrade: '1등급' })).includes('에너지소비효율등급'),
+);
+assert(
+  'sale-start-skips-unselected-notice',
+  saleStartMissingItems(filled({ noticeItem: '' })).every((item) => item.sectionId !== 'r7') &&
+    missingProductItems(filled({ noticeItem: '' })).some((item) => item.field === '고시 품목'),
+);
+assert(
+  'sale-start-skips-other-notice',
+  saleStartMissingItems(filled({ noticeItem: 'other' })).every((item) => item.sectionId !== 'r7'),
+);
+assert(
+  'paid-ship-zero-not-listed',
+  !itemFields(filled({ shipFee: 'paid', shipAmount: '0' })).includes('배송비'),
+);
+assert(
+  'paid-ship-empty-listed',
+  itemFields(filled({ shipFee: 'paid', shipAmount: '' })).includes('배송비'),
+);
+assert(
+  'item-section-label',
+  missingProductItems(filled({ name: '' })).some(
+    (item) => item.sectionId === 'r1' && item.sectionLabel === '기본 정보' && item.field === '상품명',
+  ),
+);
+assert('invalid-price-sections-match', sameSections(filled({ price: '-1' })));
+assert(
+  'option-empty-sections-match',
+  sameSections(
+    filled({
+      useOptions: true,
+      options: [{ name: '기본', extra: '0', stock: '' }],
+    }),
+  ),
+);
+
+const optionStockAtLimit = filled({
+  useOptions: true,
+  stock: '',
+  options: [
+    { name: '기본', extra: '0', stock: '9007199254740990' },
+    { name: '추가', extra: '0', stock: '1' },
+  ],
+});
+const optionStockOverLimit = filled({
+  useOptions: true,
+  stock: '',
+  options: [
+    { name: '기본', extra: '0', stock: '9007199254740991' },
+    { name: '추가', extra: '0', stock: '1' },
+  ],
+});
+const optionStockAtLimitDraft = validateProductDraft(optionStockAtLimit);
+const optionStockOverLimitDraft = validateProductDraft(optionStockOverLimit);
+assert('option-sum-at-limit-ready', optionStockAtLimitDraft.missing.length === 0);
+assert('option-sum-at-limit-numbers-ok', optionStockAtLimitDraft.numberIssues.length === 0);
+assert('option-sum-at-limit-items-empty', missingProductItems(optionStockAtLimit).length === 0);
+assert('option-sum-at-limit-sale-start-empty', saleStartMissingItems(optionStockAtLimit).length === 0);
+assert(
+  'option-sum-over-limit-missing-r2',
+  optionStockOverLimitDraft.missing.some(([id]) => id === 'r2'),
+);
+assert('option-sum-over-limit-numbers-empty', optionStockOverLimitDraft.numberIssues.length === 0);
+assert(
+  'option-sum-over-limit-lists-r2',
+  missingProductItems(optionStockOverLimit).some(
+    (item) => item.sectionId === 'r2' && item.field === '옵션 재고 합계',
+  ),
+);
+assert(
+  'option-sum-over-limit-sale-start-lists-r2',
+  saleStartMissingItems(optionStockOverLimit).some(
+    (item) => item.sectionId === 'r2' && item.field === '옵션 재고 합계',
+  ),
+);
+assert('option-sum-over-limit-sections-match', sameSections(optionStockOverLimit));
+assert(
+  'option-sum-over-limit-keeps-option-rows-valid',
+  !missingProductItems(optionStockOverLimit).some((item) => item.sectionId === 'r3'),
+);
 
 console.log('product-validation.check.js passed');

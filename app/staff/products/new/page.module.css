@@ -572,6 +572,38 @@
   border-color: #12805f;
 }
 
+.saleBlock {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #f0c2c0;
+  border-radius: 12px;
+  background: #fff7f6;
+}
+
+.saleBlock p {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.saleBlockGroup {
+  margin-top: 8px;
+}
+
+.saleBlockGroup > a {
+  font-weight: 700;
+}
+
+.saleBlock ul {
+  margin-top: 4px;
+  padding-left: 14px;
+}
+
+.saleBlock li a {
+  color: var(--bd);
+  text-decoration: underline;
+}
+
 .saveBar {
   position: sticky;
   bottom: 0;

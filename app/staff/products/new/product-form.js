@@ -129,6 +129,7 @@ export default function ProductForm({ requestedId = '', product, salesFields = {
   const extraPhotoPickRef = useRef(0);
   const [savedMainPhotoRef, setSavedMainPhotoRef] = useState(product?.mainPhotoRef ?? '');
   const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState(product?.extraPhotoRefs ?? []);
+  const [showSaleBlock, setShowSaleBlock] = useState(false);
 
   const validation = useMemo(
     () =>
@@ -192,7 +193,11 @@ export default function ProductForm({ requestedId = '', product, salesFields = {
       asGuide,
     ],
   );
-  const { checks, missing, shownStock, numberIssues } = validation;
+  const { checks, missing, shownStock, numberIssues, missingItems } = validation;
+  const saleStartItems =
+    noticeItem === NOTICE_ITEM_OFFICE
+      ? missingItems
+      : missingItems.filter((item) => item.sectionId !== 'r7');
 
   photosRef.current = { main: mainPhoto, extra: extraPhotos };
   const missingKey = missing.map(([id]) => id).join(',');
@@ -371,16 +376,19 @@ export default function ProductForm({ requestedId = '', product, salesFields = {
     const blocking =
       noticeItem === NOTICE_ITEM_OFFICE ? missing : missing.filter(([id]) => id !== 'r7');
     if (blocking.length) {
+      setShowSaleBlock(true);
       setMessageError(true);
       setMessage('아직 채우지 않은 곳: ' + blocking.map(([, label]) => label).join(', '));
       document.getElementById(blocking[0][0])?.scrollIntoView({ behavior: 'smooth' });
       return true;
     }
     if (numberIssues.length) {
+      setShowSaleBlock(true);
       setMessageError(true);
       setMessage('숫자 입력을 확인해 주세요: ' + numberIssues.join(', '));
       return true;
     }
+    setShowSaleBlock(false);
     return false;
   }
 
@@ -1350,6 +1358,28 @@ export default function ProductForm({ requestedId = '', product, salesFields = {
                     />
                   </div>
                 </section>
+
+                {showSaleBlock && saleStartItems.length ? (
+                  <div className={styles.saleBlock} id="sale-block-list">
+                    <p>판매를 시작하려면 아래 항목을 채우거나 수정해 주세요.</p>
+                    {PRODUCT_SECTIONS.map(([sectionId, sectionLabel]) => {
+                      const fields = saleStartItems.filter((item) => item.sectionId === sectionId);
+                      if (!fields.length) return null;
+                      return (
+                        <div key={sectionId} className={styles.saleBlockGroup}>
+                          <a href={`#${sectionId}`}>{sectionLabel}</a>
+                          <ul>
+                            {fields.map((item) => (
+                              <li key={`${item.sectionId}-${item.field}`}>
+                                <a href={`#${item.sectionId}`}>{item.field}</a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
 
                 <div className={styles.saveBar}>
                   <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
