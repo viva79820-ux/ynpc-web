@@ -49,6 +49,8 @@
 .auth-card .btn:disabled { opacity: .55; cursor: default; transform: none; filter: none; }
 .auth-status { min-height: 1.6em; margin: 12px 0 0; color: #51647c; }
 .auth-status.is-error { color: #9b1c1c; }
+.auth-card .auth-status + .auth-status { margin-top: 4px; }
+.auth-card .auth-status + .btn { margin-top: 12px; }
 .auth-withdraw {
   margin: 18px 0 0;
   padding: 16px 0 0;
