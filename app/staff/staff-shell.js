@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import StaffProfile from '../../components/staff-profile';
 import styles from './page.module.css';
@@ -27,7 +28,7 @@ const NAV = [
 function NavLink({ item, current, onNavigate }) {
   const className = item.id === current ? styles.navCurrent : styles.navItem;
   return (
-    <a
+    <Link
       href={item.href}
       className={className}
       aria-current={item.id === current ? 'page' : undefined}
@@ -35,7 +36,7 @@ function NavLink({ item, current, onNavigate }) {
     >
       {item.label}
       {item.preparing ? <span className={styles.soon}>준비 중</span> : null}
-    </a>
+    </Link>
   );
 }
 
@@ -77,9 +78,9 @@ export default function StaffShell({ current, title, children }) {
           >
             닫기
           </button>
-          <a className={styles.brand} href="/staff">
+          <Link className={styles.brand} href="/staff">
             영남컴퓨터
-          </a>
+          </Link>
           <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
             {NAV.map((entry) =>
@@ -119,7 +120,7 @@ export default function StaffShell({ current, title, children }) {
             >
               ☰
             </button>
-            <a href="/shop">쇼핑몰 보기</a>
+            <Link href="/shop">쇼핑몰 보기</Link>
             <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>

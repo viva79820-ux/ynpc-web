@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import StaffProfile from '../../../components/staff-profile';
 
 import { useEffect, useRef, useState } from 'react';
@@ -24,21 +25,22 @@ function applySettings(settings, setters) {
   setters.setAsGuide(settings?.asGuide || '');
 }
 
-export default function SalesSettingsForm() {
+export default function SalesSettingsForm({ settings }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const menuCloseRef = useRef(null);
   const menuWasOpen = useRef(false);
-  const [baseShipFee, setBaseShipFee] = useState('');
-  const [shipMethod, setShipMethod] = useState('');
-  const [shipPeriod, setShipPeriod] = useState('');
-  const [islandFee, setIslandFee] = useState('');
-  const [returnFee, setReturnFee] = useState('');
-  const [exchangeFee, setExchangeFee] = useState('');
-  const [asGuide, setAsGuide] = useState('');
-  const [message, setMessage] = useState('판매 기준을 불러오는 중입니다.');
-  const [messageError, setMessageError] = useState(false);
-  const [loadState, setLoadState] = useState('loading');
+  const [baseShipFee, setBaseShipFee] = useState(settings?.baseShipFee ?? '');
+  const [shipMethod, setShipMethod] = useState(settings?.shipMethod ?? '');
+  const [shipPeriod, setShipPeriod] = useState(settings?.shipPeriod ?? '');
+  const [islandFee, setIslandFee] = useState(settings?.islandFee ?? '');
+  const [returnFee, setReturnFee] = useState(settings?.returnFee ?? '');
+  const [exchangeFee, setExchangeFee] = useState(settings?.exchangeFee ?? '');
+  const [asGuide, setAsGuide] = useState(settings?.asGuide ?? '');
+  const [message, setMessage] = useState(settings
+    ? '저장된 판매 기준을 불러왔습니다. 비워 두면 미정입니다.'
+    : '판매 기준을 불러오지 못했습니다.');
+  const [messageError, setMessageError] = useState(!settings);
   const [saving, setSaving] = useState(false);
 
   function closeMenu() {
@@ -65,58 +67,8 @@ export default function SalesSettingsForm() {
     return () => document.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function loadSettings() {
-      try {
-        const response = await fetch('/api/staff/sales-settings', { cache: 'no-store' });
-        const body = await response.json().catch(() => ({}));
-        if (cancelled) return;
-        if (response.status === 401) {
-          setMessageError(true);
-          setMessage('로그인이 필요합니다.');
-          setLoadState('error');
-          return;
-        }
-        if (response.status === 403) {
-          setMessageError(true);
-          setMessage('직원만 볼 수 있습니다.');
-          setLoadState('error');
-          return;
-        }
-        if (!response.ok || !body?.ok || !body.settings) {
-          setMessageError(true);
-          setMessage(body?.message || '판매 기준을 불러오지 못했습니다.');
-          setLoadState('error');
-          return;
-        }
-        applySettings(body.settings, {
-          setBaseShipFee,
-          setShipMethod,
-          setShipPeriod,
-          setIslandFee,
-          setReturnFee,
-          setExchangeFee,
-          setAsGuide,
-        });
-        setMessageError(false);
-        setMessage('저장된 판매 기준을 불러왔습니다. 비워 두면 미정입니다.');
-        setLoadState('ready');
-      } catch {
-        if (cancelled) return;
-        setMessageError(true);
-        setMessage('판매 기준을 불러오지 못했습니다.');
-        setLoadState('error');
-      }
-    }
-    loadSettings();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   async function saveSettings() {
-    if (loadState !== 'ready') {
+    if (!settings) {
       setMessageError(true);
       setMessage('판매 기준을 불러온 뒤에 저장할 수 있습니다.');
       return;
@@ -198,16 +150,16 @@ export default function SalesSettingsForm() {
           <span className={styles.brand}>영남컴퓨터</span>
           <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
-            <a className={styles.navItem} href="/staff">
+            <Link className={styles.navItem} href="/staff">
               판매관리 홈
-            </a>
+            </Link>
             <h2>상품</h2>
-            <a className={styles.navItem} href="/staff/products">
+            <Link className={styles.navItem} href="/staff/products">
               상품 목록
-            </a>
-            <a className={styles.navItem} href="/staff/products/new">
+            </Link>
+            <Link className={styles.navItem} href="/staff/products/new">
               상품 등록
-            </a>
+            </Link>
             <h2>판매</h2>
             <button type="button" className={styles.navItem} onClick={closeMenu}>
               주문·배송
@@ -218,18 +170,18 @@ export default function SalesSettingsForm() {
               <span className={styles.soon}>준비 중</span>
             </button>
             <h2>홈페이지</h2>
-            <a className={styles.navItem} href="/staff/cases">
+            <Link className={styles.navItem} href="/staff/cases">
               시공사례 관리
-            </a>
+            </Link>
             <h2>설정</h2>
-            <a
+            <Link
               className={styles.navCurrent}
               href="/staff/sales-settings"
               aria-current="page"
               onClick={onSamePageMenu}
             >
               판매 기준
-            </a>
+            </Link>
           </nav>
         </aside>
         <div>
@@ -245,7 +197,7 @@ export default function SalesSettingsForm() {
             >
               ☰
             </button>
-            <a href="/shop">쇼핑몰 보기</a>
+            <Link href="/shop">쇼핑몰 보기</Link>
             <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>
@@ -421,7 +373,7 @@ export default function SalesSettingsForm() {
                 <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
                   {message}
                 </span>
-                <button type="submit" className={styles.btn} disabled={saving || loadState !== 'ready'}>
+                <button type="submit" className={styles.btn} disabled={saving || !settings}>
                   저장
                 </button>
               </div>

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireStaffPage } from '../../lib/staff-page';
 import StaffGate from './staff-gate';
 import StaffShell from './staff-shell';
@@ -54,9 +55,9 @@ export default async function StaffHomePage() {
               {item.preparing ? ' · 준비 중' : ''}
             </h2>
             <p>{item.text}</p>
-            <a className={item.preparing ? styles.btnLine : styles.btn} href={item.href}>
+            <Link className={item.preparing ? styles.btnLine : styles.btn} href={item.href}>
               {item.action}
-            </a>
+            </Link>
           </section>
         ))}
       </div>

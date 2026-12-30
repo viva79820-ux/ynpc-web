@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import StaffProfile from '../../../../components/staff-profile';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +15,6 @@ import {
   visibleOfficeEquipmentValueFields,
 } from './product-validation';
 import { resizeShopProductPhoto } from './product-photo-resize';
-import { emptyProductSalesFields, productFieldsFromSalesSettings } from './sales-settings-defaults';
 import styles from './page.module.css';
 
 const SECTIONS = PRODUCT_SECTIONS;
@@ -60,14 +60,6 @@ function emptyOption() {
   return { name: '', extra: '0', stock: '0' };
 }
 
-function draftLoadMessage(status) {
-  if (status === 401) return '로그인이 필요합니다.';
-  if (status === 403) return '직원만 볼 수 있습니다.';
-  if (status === 404) return '상품을 찾을 수 없습니다.';
-  if (status === 503) return '판매관리 연결 설정이 필요합니다.';
-  return '상품을 불러오지 못했습니다.';
-}
-
 function loadedProductMessage(status) {
   if (status === 'on_sale') return '판매 중 상품을 불러왔습니다.';
   if (status === 'stopped') return '판매 중지 상품을 불러왔습니다.';
@@ -80,62 +72,63 @@ function SavedPhotoThumb({ src, alt, missingText }) {
   return <img alt={alt} src={src} onError={() => setMissing(true)} />;
 }
 
-export default function ProductForm({ requestedId = '' }) {
+export default function ProductForm({ requestedId = '', product, salesFields = {}, loadError = '' }) {
   const photosRef = useRef({ main: null, extra: [] });
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const menuCloseRef = useRef(null);
   const menuWasOpen = useRef(false);
-  const [category, setCategory] = useState('');
-  const [name, setName] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
-  const [useOptions, setUseOptions] = useState(false);
-  const [options, setOptions] = useState([emptyOption()]);
+  const [category, setCategory] = useState(product?.category ?? '');
+  const [name, setName] = useState(product?.name ?? '');
+  const [price, setPrice] = useState(product?.price ?? '');
+  const [stock, setStock] = useState(product?.stock ?? '');
+  const [useOptions, setUseOptions] = useState(product?.useOptions ?? false);
+  const [options, setOptions] = useState(() => product?.options?.length ? product.options : [emptyOption()]);
   const [mainPhoto, setMainPhoto] = useState(null);
   const [extraPhotos, setExtraPhotos] = useState([]);
-  const [detailMode, setDetailMode] = useState('write');
-  const [editorMode, setEditorMode] = useState('write');
-  const [writeText, setWriteText] = useState('');
-  const [htmlText, setHtmlText] = useState('');
-  const [condition, setCondition] = useState('new');
-  const [model, setModel] = useState('');
-  const [brand, setBrand] = useState('영남컴퓨터');
-  const [maker, setMaker] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [kc, setKc] = useState('');
-  const [kcOrg, setKcOrg] = useState('');
-  const [kcNo, setKcNo] = useState('');
-  const [energy, setEnergy] = useState('');
-  const [energyGrade, setEnergyGrade] = useState('');
-  const [noticeItem, setNoticeItem] = useState('');
-  const [imported, setImported] = useState('');
-  const [parallelImport, setParallelImport] = useState('');
-  const [portable, setPortable] = useState('');
-  const [disclosure, setDisclosure] = useState(emptyDisclosure);
-  const [shipFee, setShipFee] = useState('');
-  const [shipAmount, setShipAmount] = useState('');
-  const [islandFee, setIslandFee] = useState('');
-  const [shipPeriod, setShipPeriod] = useState('');
-  const [shipMethod, setShipMethod] = useState('');
-  const [returnFee, setReturnFee] = useState('');
-  const [exchangeFee, setExchangeFee] = useState('');
-  const [asPhone, setAsPhone] = useState('010-4788-2336');
-  const [asGuide, setAsGuide] = useState('');
-  const [special, setSpecial] = useState('');
-  const [message, setMessage] = useState('필수 항목을 채우면 판매를 시작할 수 있습니다.');
+  const [detailMode, setDetailMode] = useState(product?.detailMode ?? 'write');
+  const [editorMode, setEditorMode] = useState(product?.detailMode ?? 'write');
+  const [writeText, setWriteText] = useState(product?.writeText ?? '');
+  const [htmlText, setHtmlText] = useState(product?.htmlText ?? '');
+  const [condition, setCondition] = useState(product?.condition ?? 'new');
+  const [model, setModel] = useState(product?.model ?? '');
+  const [brand, setBrand] = useState(product?.brand ?? '영남컴퓨터');
+  const [maker, setMaker] = useState(product?.maker ?? '');
+  const [origin, setOrigin] = useState(product?.origin ?? '');
+  const [kc, setKc] = useState(product?.kc ?? '');
+  const [kcOrg, setKcOrg] = useState(product?.kcOrg ?? '');
+  const [kcNo, setKcNo] = useState(product?.kcNo ?? '');
+  const [energy, setEnergy] = useState(product?.energy ?? '');
+  const [energyGrade, setEnergyGrade] = useState(product?.energyGrade ?? '');
+  const [noticeItem, setNoticeItem] = useState(product?.noticeItem ?? '');
+  const [imported, setImported] = useState(product?.imported ?? '');
+  const [parallelImport, setParallelImport] = useState(product?.parallelImport ?? '');
+  const [portable, setPortable] = useState(product?.portable ?? '');
+  const [disclosure, setDisclosure] = useState(() => ({ ...emptyDisclosure(), ...product?.disclosure }));
+  const shipping = product ?? salesFields;
+  const [shipFee, setShipFee] = useState(shipping.shipFee ?? '');
+  const [shipAmount, setShipAmount] = useState(shipping.shipAmount ?? '');
+  const [islandFee, setIslandFee] = useState(shipping.islandFee ?? '');
+  const [shipPeriod, setShipPeriod] = useState(shipping.shipPeriod ?? '');
+  const [shipMethod, setShipMethod] = useState(shipping.shipMethod ?? '');
+  const [returnFee, setReturnFee] = useState(shipping.returnFee ?? '');
+  const [exchangeFee, setExchangeFee] = useState(shipping.exchangeFee ?? '');
+  const [asPhone, setAsPhone] = useState(product?.asPhone ?? '010-4788-2336');
+  const [asGuide, setAsGuide] = useState(shipping.asGuide ?? '');
+  const [special, setSpecial] = useState(product?.special ?? '');
+  const [message, setMessage] = useState(() =>
+    product ? loadedProductMessage(product.status) : '필수 항목을 채우면 판매를 시작할 수 있습니다.',
+  );
   const [messageError, setMessageError] = useState(false);
-  const [draftId, setDraftId] = useState('');
-  const [productStatus, setProductStatus] = useState('');
+  const [draftId, setDraftId] = useState(product?.id ?? '');
+  const [productStatus, setProductStatus] = useState(product?.status ?? '');
   const [saving, setSaving] = useState(false);
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const preparingPhotoCountRef = useRef(0);
   const mainPhotoPickRef = useRef(0);
   const extraPhotoPickRef = useRef(0);
-  const [savedMainPhotoRef, setSavedMainPhotoRef] = useState('');
-  const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState([]);
-  const [draftLoadState, setDraftLoadState] = useState('loading');
-  const [draftLoadError, setDraftLoadError] = useState('');
+  const [savedMainPhotoRef, setSavedMainPhotoRef] = useState(product?.mainPhotoRef ?? '');
+  const [savedExtraPhotoRefs, setSavedExtraPhotoRefs] = useState(product?.extraPhotoRefs ?? []);
 
   const validation = useMemo(
     () =>
@@ -215,106 +208,6 @@ export default function ProductForm({ requestedId = '' }) {
   useEffect(() => {
     setMessageError(false);
   }, [missingKey]);
-
-  function applySalesFields(fields) {
-    setShipFee(fields.shipFee);
-    setShipAmount(fields.shipAmount);
-    setIslandFee(fields.islandFee);
-    setShipPeriod(fields.shipPeriod);
-    setShipMethod(fields.shipMethod);
-    setReturnFee(fields.returnFee);
-    setExchangeFee(fields.exchangeFee);
-    setAsGuide(fields.asGuide);
-  }
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadNewProductDefaults() {
-      setDraftLoadState('loading');
-      setDraftLoadError('');
-      applySalesFields(emptyProductSalesFields());
-      try {
-        const response = await fetch('/api/staff/sales-settings', { cache: 'no-store' });
-        const body = await response.json().catch(() => ({}));
-        if (cancelled) return;
-        if (response.ok && body?.ok && body.settings) {
-          applySalesFields(productFieldsFromSalesSettings(body.settings));
-        }
-        setDraftLoadState('ready');
-      } catch {
-        if (cancelled) return;
-        setDraftLoadState('ready');
-      }
-    }
-    async function loadDraft() {
-      setDraftLoadState('loading');
-      setDraftLoadError('');
-      try {
-        const response = await fetch(`/api/staff/products/${encodeURIComponent(requestedId)}`, {
-          cache: 'no-store',
-        });
-        const body = await response.json().catch(() => ({}));
-        if (cancelled) return;
-        if (!response.ok || !body?.ok || !body.product?.id) {
-          setDraftLoadError(body?.message || draftLoadMessage(response.status));
-          setDraftLoadState('error');
-          return;
-        }
-        const draft = body.product;
-        setDraftId(draft.id);
-        setProductStatus(draft.status || '');
-        setCategory(draft.category || '');
-        setName(draft.name || '');
-        setPrice(draft.price || '');
-        setStock(draft.stock || '');
-        setUseOptions(Boolean(draft.useOptions));
-        setOptions(Array.isArray(draft.options) && draft.options.length ? draft.options : [emptyOption()]);
-        setSavedMainPhotoRef(draft.mainPhotoRef || '');
-        setSavedExtraPhotoRefs(Array.isArray(draft.extraPhotoRefs) ? draft.extraPhotoRefs : []);
-        setDetailMode(draft.detailMode === 'html' ? 'html' : 'write');
-        setEditorMode(draft.detailMode === 'html' ? 'html' : 'write');
-        setWriteText(draft.writeText || '');
-        setHtmlText(draft.htmlText || '');
-        setCondition(draft.condition || '');
-        setModel(draft.model || '');
-        setBrand(draft.brand || '');
-        setMaker(draft.maker || '');
-        setOrigin(draft.origin || '');
-        setKc(draft.kc || '');
-        setKcOrg(draft.kcOrg || '');
-        setKcNo(draft.kcNo || '');
-        setEnergy(draft.energy || '');
-        setEnergyGrade(draft.energyGrade || '');
-        setNoticeItem(draft.noticeItem || '');
-        setImported(draft.imported || '');
-        setParallelImport(draft.parallelImport || '');
-        setPortable(draft.portable || '');
-        setDisclosure({ ...emptyDisclosure(), ...(draft.disclosure || {}) });
-        setShipFee(draft.shipFee || '');
-        setShipAmount(draft.shipAmount || '');
-        setIslandFee(draft.islandFee || '');
-        setShipPeriod(draft.shipPeriod || '');
-        setShipMethod(draft.shipMethod || '');
-        setReturnFee(draft.returnFee || '');
-        setExchangeFee(draft.exchangeFee || '');
-        setAsPhone(draft.asPhone || '');
-        setAsGuide(draft.asGuide || '');
-        setSpecial(draft.special || '');
-        setMessage(loadedProductMessage(draft.status));
-        setMessageError(false);
-        setDraftLoadState('ready');
-      } catch {
-        if (cancelled) return;
-        setDraftLoadError('상품을 불러오지 못했습니다.');
-        setDraftLoadState('error');
-      }
-    }
-    if (requestedId) loadDraft();
-    else loadNewProductDefaults();
-    return () => {
-      cancelled = true;
-    };
-  }, [requestedId]);
 
   function readImage(file) {
     if (!file || !file.type.startsWith('image/')) return null;
@@ -536,9 +429,9 @@ export default function ProductForm({ requestedId = '' }) {
   const editingListedProduct = productStatus === 'on_sale' || productStatus === 'stopped';
 
   async function persistDraft() {
-    if (draftLoadState !== 'ready') {
+    if (loadError) {
       setMessageError(true);
-      setMessage(draftLoadError || '상품을 불러온 뒤에 저장할 수 있습니다.');
+      setMessage(loadError);
       return '';
     }
     if (productStatus === 'on_sale' && saleStartBlocked()) {
@@ -690,37 +583,37 @@ export default function ProductForm({ requestedId = '' }) {
           >
             닫기
           </button>
-          <a className={styles.brand} href="/staff" onClick={closeMenu}>
+          <Link className={styles.brand} href="/staff" onClick={closeMenu}>
             영남컴퓨터
-          </a>
+          </Link>
           <p className={styles.brandSub}>판매관리</p>
           <nav aria-label="판매관리 메뉴">
-            <a className={styles.navItem} href="/staff" onClick={closeMenu}>
+            <Link className={styles.navItem} href="/staff" onClick={closeMenu}>
               홈
-            </a>
+            </Link>
             <h2>상품</h2>
-            <a className={styles.navItem} href="/staff/products" onClick={closeMenu}>
+            <Link className={styles.navItem} href="/staff/products" onClick={closeMenu}>
               상품 목록
-            </a>
-            <a
+            </Link>
+            <Link
               className={styles.navCurrent}
               href="/staff/products/new"
               aria-current="page"
               onClick={onCurrentMenu}
             >
               상품 등록
-            </a>
+            </Link>
             <h2>홈페이지</h2>
-            <a className={styles.navItem} href="/staff/cases" onClick={closeMenu}>
+            <Link className={styles.navItem} href="/staff/cases" onClick={closeMenu}>
               시공사례 관리
-            </a>
+            </Link>
             <h2>설정</h2>
-            <a className={styles.navItem} href="/staff/sales-settings" onClick={closeMenu}>
+            <Link className={styles.navItem} href="/staff/sales-settings" onClick={closeMenu}>
               판매 기준
-            </a>
-            <a className={styles.navItem} href="/shop" onClick={closeMenu}>
+            </Link>
+            <Link className={styles.navItem} href="/shop" onClick={closeMenu}>
               쇼핑
-            </a>
+            </Link>
           </nav>
         </aside>
         <div>
@@ -736,7 +629,7 @@ export default function ProductForm({ requestedId = '' }) {
             >
               ☰
             </button>
-            <a href="/shop">쇼핑몰 보기</a>
+            <Link href="/shop">쇼핑몰 보기</Link>
             <StaffProfile className={styles.who} />
           </div>
           <main className={styles.main}>
@@ -751,17 +644,9 @@ export default function ProductForm({ requestedId = '' }) {
               사진은 저장할 때 올리고, 이미 올린 사진은 다시 올리지 않습니다. 사무용기기 고시 항목은 공정거래위원회고시
               제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
             </p>
-            {draftLoadState === 'loading' ? (
-              <p className={styles.note} aria-live="polite">
-                {requestedId ? '상품을 불러오는 중입니다.' : '판매 기준을 불러오는 중입니다.'}
-              </p>
-            ) : null}
-            {draftLoadState === 'error' ? (
-              <p className={styles.note} aria-live="polite">
-                {draftLoadError}
-              </p>
-            ) : null}
-            {draftLoadState === 'ready' ? (
+            {loadError ? (
+              <p className={styles.note} role="alert">{loadError}</p>
+            ) : (
             <form
               className={styles.reg}
               noValidate
@@ -1481,7 +1366,7 @@ export default function ProductForm({ requestedId = '' }) {
                     <button
                       className={styles.btn}
                       type="submit"
-                      disabled={saving || preparingPhoto || draftLoadState !== 'ready'}
+                      disabled={saving || preparingPhoto}
                     >
                       저장
                     </button>
@@ -1491,11 +1376,11 @@ export default function ProductForm({ requestedId = '' }) {
                         type="button"
                         className={styles.btnLine}
                         onClick={saveDraft}
-                        disabled={saving || preparingPhoto || draftLoadState !== 'ready'}
+                        disabled={saving || preparingPhoto}
                       >
                         임시저장
                       </button>
-                      <button className={styles.btn} type="submit" disabled={saving || preparingPhoto || draftLoadState !== 'ready'}>
+                      <button className={styles.btn} type="submit" disabled={saving || preparingPhoto}>
                         판매 시작
                       </button>
                     </>
@@ -1516,7 +1401,7 @@ export default function ProductForm({ requestedId = '' }) {
                 </ul>
               </aside>
             </form>
-            ) : null}
+            )}
           </main>
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 import { CATEGORIES, productMatches } from '../../../shop/_grid/products';
 import { savedStatusMatches, savedStockMatches, toStaffListProduct } from './saved-product';
 import styles from './list.module.css';
@@ -26,14 +27,14 @@ function listMessage(status) {
   return '상품 목록을 불러오지 못했습니다.';
 }
 
-export default function ProductList() {
+export default function ProductList({ initialProducts }) {
   const [category, setCategory] = useState('all');
   const [stock, setStock] = useState('all');
   const [saleStatus, setSaleStatus] = useState('all');
   const [query, setQuery] = useState('');
-  const [products, setProducts] = useState([]);
-  const [loadState, setLoadState] = useState('loading');
-  const [loadError, setLoadError] = useState('');
+  const [products, setProducts] = useState(() => initialProducts?.map(toStaffListProduct) ?? []);
+  const [loadState, setLoadState] = useState(initialProducts ? 'ready' : 'error');
+  const [loadError, setLoadError] = useState(initialProducts ? '' : listMessage());
   const [actingId, setActingId] = useState('');
   const [copyingId, setCopyingId] = useState('');
   const [actionError, setActionError] = useState('');
@@ -52,35 +53,6 @@ export default function ProductList() {
     setLoadState('ready');
     return true;
   }
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const response = await fetch('/api/staff/products', { cache: 'no-store' });
-        const body = await response.json().catch(() => ({}));
-        if (cancelled) return;
-        if (!response.ok || !body?.ok || !Array.isArray(body.products)) {
-          setProducts([]);
-          setLoadError(listMessage(response.status));
-          setLoadState('error');
-          return;
-        }
-        setProducts(body.products.map(toStaffListProduct));
-        setLoadError('');
-        setLoadState('ready');
-      } catch {
-        if (cancelled) return;
-        setProducts([]);
-        setLoadError('상품 목록을 불러오지 못했습니다.');
-        setLoadState('error');
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   async function changeSale(id, action) {
     setActingId(id);
@@ -153,9 +125,9 @@ export default function ProductList() {
         연결하지 않습니다.
       </p>
       <div className={styles.toolbar}>
-        <a className={styles.register} href="/staff/products/new">
+        <Link className={styles.register} href="/staff/products/new">
           상품 등록
-        </a>
+        </Link>
         <div className={styles.filters} role="group" aria-label="상품 분류">
           {CATEGORIES.map((item) => (
             <button
@@ -206,11 +178,6 @@ export default function ProductList() {
           />
         </label>
       </div>
-      {loadState === 'loading' ? (
-        <p className={styles.empty} aria-live="polite">
-          상품 목록을 불러오는 중입니다.
-        </p>
-      ) : null}
       {loadState === 'error' ? (
         <p className={styles.empty} aria-live="polite">
           {loadError}
@@ -263,14 +230,14 @@ export default function ProductList() {
                     {product.id ? (
                       <div className={styles.actions}>
                         {product.status === 'draft' ? (
-                          <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
+                          <Link className={styles.detail} href={`/staff/products/new?id=${product.id}`} prefetch={false}>
                             계속 작성
-                          </a>
+                          </Link>
                         ) : null}
                         {product.status === 'on_sale' || product.status === 'stopped' ? (
-                          <a className={styles.detail} href={`/staff/products/new?id=${product.id}`}>
+                          <Link className={styles.detail} href={`/staff/products/new?id=${product.id}`} prefetch={false}>
                             수정
-                          </a>
+                          </Link>
                         ) : null}
                         {product.status === 'on_sale' ? (
                           <button
