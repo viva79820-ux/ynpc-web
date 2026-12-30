@@ -25,13 +25,16 @@
   background: #fff;
   color: inherit;
 }
+.auth-age,
 .auth-consent { display: grid; gap: 10px; margin: 0 0 14px; }
+.auth-age label,
 .auth-consent label {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   color: #51647c;
 }
+.auth-age input,
 .auth-consent input {
   width: 18px;
   min-height: 18px;

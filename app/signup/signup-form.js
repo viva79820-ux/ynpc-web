@@ -13,6 +13,11 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
   async function onSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!form.confirmAge14.checked) {
+      setError(true);
+      setMessage('만 14세 이상임을 확인해 주세요.');
+      return;
+    }
     if (!form.agreeTerms.checked || !form.agreePrivacy.checked) {
       setError(true);
       setMessage('이용약관과 개인정보 처리방침에 각각 동의해 주세요.');
@@ -26,6 +31,7 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
       email: form.email.value.trim(),
       password: form.password.value,
       callbackURL: '/login?verified=1',
+      confirmAge14: true,
       agreeTerms: true,
       agreePrivacy: true,
       termsDocVersion: termsVersion,
@@ -70,6 +76,12 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
         <span>비밀번호</span>
         <input type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} />
       </label>
+      <div className="auth-age">
+        <label>
+          <input type="checkbox" name="confirmAge14" required />
+          <span>만 14세 이상입니다</span>
+        </label>
+      </div>
       <div className="auth-consent">
         <label>
           <input type="checkbox" name="agreeTerms" required />

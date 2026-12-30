@@ -18,6 +18,8 @@ import {
   findSignupUser,
   readSignupPolicies,
   recordNewSignupConsent,
+  signupAgeError,
+  signupAgeResponse,
   signupAuthBody,
   signupConsentError,
   signupConsentResponse,
@@ -122,6 +124,9 @@ export async function POST(request) {
 
   const consentError = signupConsentError(body, policies);
   if (consentError) return signupConsentResponse(consentError);
+
+  const ageError = signupAgeError(body);
+  if (ageError) return signupAgeResponse();
 
   const existing = await findSignupUser(body.email);
   const response = await handler.POST(signupAuthRequest(request, body));
