@@ -257,7 +257,7 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
             <div className={styles.buy}>
               <ConsultLink className={styles.consult} />
             </div>
-            {product.depositAccount ? (
+            {!product.soldOut && product.depositAccount ? (
               <section className={styles.deposit} aria-label={product.depositTitle}>
                 <p><strong>{product.depositTitle}</strong></p>
                 <p>{product.depositAccount}</p>

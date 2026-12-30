@@ -8,6 +8,7 @@ import {
   shopPhotoSrcs,
 } from '../app/shop/from-postgres.js';
 import { sanitizeShopProductHtml } from './sanitize-shop-product-html.js';
+import { WHITE_PC } from '../app/shop/white-pc.js';
 
 let passed = 0;
 
@@ -87,6 +88,7 @@ record('list sold out stays false', listItem.soldOut === false);
 const detailItem = detailProductFromPublicRow(detail);
 record('detail price is integer', detailItem.price === 1250000);
 record('detail sold out is shown', detailItem.soldOut === true);
+record('sold out detail hides deposit notice', !detailItem.depositAccount);
 record('detail keeps write text', detailItem.detailWrite === '검수 상세');
 record('detail option extra is integer', detailItem.options[0].extra === 0);
 record('detail option stock is integer', detailItem.options[0].stock === 1);
@@ -104,6 +106,11 @@ record(
     && detailItem.photoSrcs[2] === shopPhotoSrc(detailItem.id, 2),
 );
 record('detail shows thumbs when extra photos exist', detailItem.photoThumbs === true);
+
+const onSaleDetail = detailProductFromPublicRow({ ...detail, sold_out: false });
+record('on sale detail reuses white pc deposit title', onSaleDetail.depositTitle === WHITE_PC.depositTitle);
+record('on sale detail reuses white pc deposit account', onSaleDetail.depositAccount === WHITE_PC.depositAccount);
+record('on sale detail reuses white pc deposit note', onSaleDetail.depositNote === WHITE_PC.depositNote);
 
 const dirtySource = '<p>안전</p><script>alert(1)</script><img src="https://example.test/x.png"><p onclick="x()">본문</p>';
 const dirtyHtml = detailProductFromPublicRow({

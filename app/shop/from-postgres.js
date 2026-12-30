@@ -1,5 +1,6 @@
 import { sanitizeShopProductHtml } from '../../postgres/sanitize-shop-product-html.js';
 import { formatWon } from './_grid/products.js';
+import { WHITE_PC } from './white-pc.js';
 
 const CATEGORY_IDS = {
   조립PC: 'assembled',
@@ -143,6 +144,13 @@ export function detailProductFromPublicRow(row) {
       ['A/S 안내', text(row.as_guide)],
       ['특이사항', text(row.special_note)],
     ].filter(([, value]) => value),
+    ...(soldOut
+      ? {}
+      : {
+          depositTitle: WHITE_PC.depositTitle,
+          depositAccount: WHITE_PC.depositAccount,
+          depositNote: WHITE_PC.depositNote,
+        }),
   };
 }
 
