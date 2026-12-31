@@ -2,6 +2,7 @@ import {
   approvedProductUrl, bindPhoneDialog, caseTable, caseUrl, categories, dateText,
   getClient, isUuid, make, photoObjectUrl, phoneLink, usePostgresCases,
 } from './shared.js';
+import { exampleImagePath, installationExamples } from './examples.js';
 
 const navigation = document.querySelector('#site-menu');
 const menu = document.querySelector('.menu');
@@ -158,10 +159,14 @@ if (!usePostgresCases && !client) {
   const form = page.querySelector('form');
   const filters = [...page.querySelectorAll('[data-filter]')];
   const more = page.querySelector('[data-more]');
+  const examplesIntro = page.querySelector('[data-examples-intro]');
+  const examplesEmpty = page.querySelector('[data-examples-empty]');
   const step = 12;
   let category = '';
   let offset = 0;
   let generation = 0;
+  let hasPublishedCases;
+  let firstPageRequest;
 
   const pending = new WeakMap();
   const observer = new IntersectionObserver((entries) => {
@@ -196,6 +201,32 @@ if (!usePostgresCases && !client) {
     return link;
   }
 
+  function displayExamples(title) {
+    const normalizedTitle = title.toLowerCase();
+    const matches = installationExamples.filter((example) =>
+      (!category || category === example.id) && example.title.toLowerCase().includes(normalizedTitle));
+    const links = matches.map((example) => {
+      const link = make('a', '', 'card case-card');
+      link.href = '/cases/examples/' + example.id;
+      const photo = make('div', '', 'case-photo card-photo');
+      const image = make('img');
+      image.src = exampleImagePath(example.id);
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      photo.append(image);
+      const body = make('div', '', 'case-card-body');
+      body.append(make('p', categories[example.id] + ' · 구성 예시', 'case-type'),
+        make('h3', example.title));
+      link.append(photo, body);
+      return link;
+    });
+    cards.append(...links);
+    examplesIntro.hidden = false;
+    examplesEmpty.hidden = links.length > 0;
+    hideStatus();
+  }
+
   async function load(reset) {
     const current = ++generation;
     if (reset) {
@@ -207,13 +238,28 @@ if (!usePostgresCases && !client) {
     }
     empty.hidden = true;
     more.hidden = true;
+    examplesIntro.hidden = true;
+    examplesEmpty.hidden = true;
     message('시공사례를 불러오는 중입니다.');
     const rawTitle = form.elements.title.value.trim();
     let visible;
     let hasMore;
     try {
       if (usePostgresCases) {
-        const result = await fetchPublicCaseList({ category, title: rawTitle, offset });
+        const firstUnfilteredPage = !offset && !category && !rawTitle;
+        let firstPage;
+        if (!offset && (!hasPublishedCases || firstUnfilteredPage)) {
+          firstPage = await (firstPageRequest ??= fetchPublicCaseList({}).finally(() => { firstPageRequest = null; }));
+          if (current !== generation) return;
+          hasPublishedCases = firstPage.items.length > 0 || Boolean(firstPage.hasMore);
+          if (!hasPublishedCases) {
+            displayExamples(rawTitle);
+            return;
+          }
+        }
+        const result = firstPage && firstUnfilteredPage
+          ? firstPage
+          : await fetchPublicCaseList({ category, title: rawTitle, offset });
         if (current !== generation) return;
         visible = result.items;
         hasMore = Boolean(result.hasMore);

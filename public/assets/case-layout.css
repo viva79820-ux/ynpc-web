@@ -25,7 +25,7 @@
 .case-card.card { display:flex; flex-direction:column; min-height:0; min-width:0; padding:0; overflow:hidden; }
 .case-card.card::after { content:none; }
 .case-card-body { padding:13px 16px 16px; min-width:0; }
-.case-card h2 { margin:2px 0; font-size:19px; letter-spacing:-.05em; overflow-wrap:anywhere; }
+.case-card :is(h2, h3) { margin:2px 0; font-size:19px; letter-spacing:-.05em; overflow-wrap:anywhere; }
 .case-type { color:var(--b); font-size:14px; font-weight:700; }
 .case-place, .case-summary, .case-meta { color:var(--muted); font-size:14px; }
 .case-summary { margin-top:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -39,8 +39,12 @@
 .case-notice { border:1px solid var(--line); border-radius:16px; padding:16px; text-align:center; }
 .case-notice p { margin:5px 0 12px; color:var(--muted); }
 .case-more { margin-top:16px; }
+.case-examples-intro { margin-bottom:18px; }
+.case-examples-intro h2 { margin:0 0 4px; font-size:23px; }
+.case-examples-intro p { color:var(--muted); }
 .story-wrap { width:min(920px,89%); margin-inline:auto; }
 .story-content { padding:24px 0 54px; }
+.case-example-image { display:block; width:100%; height:auto; border-radius:16px; }
 .story-section { padding:20px 0; border-bottom:1px solid var(--line); }
 .story-section h2 { margin:0 0 8px; font-size:22px; }
 .story-section p { color:var(--muted); white-space:pre-line; overflow-wrap:anywhere; }
