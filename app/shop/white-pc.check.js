@@ -13,7 +13,11 @@ assert(getPublicProduct('__proto__') === null, '프로토타입 주소는 공개
 assert(WHITE_PC.price === 1250000, '확인된 기본가는 1250000원이다');
 assert(formatWon(WHITE_PC.price) === '1,250,000원', '기본가 표시는 1,250,000원이다');
 assert(WHITE_PC.stock === '재고 문의', '재고는 문의로 안내한다');
-assert(WHITE_PC.shippingFee === '상담으로 안내', '배송비는 상담으로 안내한다');
+assert(WHITE_PC.shippingFee === '직접배송 가능 지역 무료', '직접배송 가능 지역에는 무료로 배송한다');
+assert(WHITE_PC.shippingMethod === '직접배송', '화이트 PC는 직접배송으로 안내한다');
+assert(WHITE_PC.policy.some(([label, value]) => label === '배송비' && value === WHITE_PC.shippingFee), '상세 상단과 배송 안내의 배송비가 같아야 한다');
+assert(WHITE_PC.policy.some(([label, value]) => label === '배송 방법' && value === WHITE_PC.shippingMethod), '상세 상단과 배송 안내의 배송 방법이 같아야 한다');
+assert(WHITE_PC.policy.some(([label, value]) => label === '배송 가능 지역' && value === '상담으로 안내'), '배송 가능 지역은 상담으로 확인한다');
 assert(WHITE_PC.policy.some((row) => row[0] === '단순 변심 반품·교환' && row[1] === '상담으로 안내'), '반품 조건은 상담으로 안내한다');
 assert(WHITE_PC.licenseNote === 'Windows 11 정품 라이선스는 별도입니다.', '라이선스 별도 안내가 있어야 한다');
 assert(WHITE_PC.depositTitle === '무통장입금 안내', '입금 안내 제목이 있어야 한다');
@@ -31,7 +35,6 @@ assert(
   '윈도우 설치 포함 추가금은 50000원이다',
 );
 assert(WHITE_PC.installNote === '방문 설치 일정과 비용은 상담으로 안내합니다.', '방문 설치 일정과 비용은 상담으로 안내한다');
-assert(!JSON.stringify(WHITE_PC).includes('무료배송'), '확인되지 않은 무료배송은 넣지 않는다');
 assert(!JSON.stringify(WHITE_PC).includes('확인 후 입력'), '내부 확인 문구는 공개 화면에 두지 않는다');
 assert(WHITE_PC.notice.some((row) => row[0] === '품명 및 모델명' && row[1] === WHITE_PC.name), '고시 품명은 확인된 상품명을 쓴다');
 assert(WHITE_PC.notice.some((row) => row[0] === 'KC 인증 정보' && row[1] === '상담으로 안내'), 'KC 인증은 상담으로 안내한다');

@@ -1,7 +1,8 @@
-// 공개 후보 자료. 확인된 화이트 PC 한 종만 둔다.
-// 재고·방문 설치 비용·배송·반품의 확정 값은 넣지 않는다.
-
 export const WHITE_PC_ID = 'white-gaming-pc';
+
+// 스마트스토어 화이트 PC에 표시된 배송 조건을 적용한다.
+const shippingFee = '직접배송 가능 지역 무료';
+const shippingMethod = '직접배송';
 
 export function formatWon(value) {
   return value.toLocaleString('ko-KR') + '원';
@@ -21,8 +22,8 @@ export const WHITE_PC = {
   listPhotoNote: 'AI 예상 이미지',
   seller: '영남컴퓨터',
   asPhone: '010-4788-2336',
-  shippingFee: '상담으로 안내',
-  shippingMethod: '상담으로 안내',
+  shippingFee,
+  shippingMethod,
   options: [
     { id: 'body', label: '본체만', extra: 0 },
     { id: 'win11', label: '윈도우 11 설치 포함 (정품 라이선스 별도)', extra: 50000 },
@@ -56,8 +57,9 @@ export const WHITE_PC = {
     ['A/S 책임자와 전화번호', '010-4788-2336'],
   ],
   policy: [
-    ['배송비', '상담으로 안내'],
-    ['배송 방법', '상담으로 안내'],
+    ['배송비', shippingFee],
+    ['배송 방법', shippingMethod],
+    ['배송 가능 지역', '상담으로 안내'],
     ['단순 변심 반품·교환', '상담으로 안내'],
     ['하자·오배송', '상담으로 안내'],
     ['신청 방법', '010-4788-2336'],
