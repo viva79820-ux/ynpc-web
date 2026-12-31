@@ -19,6 +19,18 @@ function ConsultLink({ className }) {
   );
 }
 
+function emailConsultHref(contactMailto, product, option, qty) {
+  const detailUrl = `https://ynpc.kr/shop/${encodeURIComponent(product.id)}`;
+  const optionLabel = option?.label ?? (product.options.length ? '미선택' : '없음');
+  const body = [
+    `상품명: ${product.name}`,
+    `상세 링크: ${detailUrl}`,
+    `옵션: ${optionLabel}`,
+    `수량: ${qty}`,
+  ].join('\r\n');
+  return `${contactMailto}?subject=${encodeURIComponent('상품 상담')}&body=${encodeURIComponent(body)}`;
+}
+
 function ProductPhoto({ src, alt, className, onFail }) {
   const [failed, setFailed] = useState(!src);
   const imgRef = useRef(null);
@@ -129,7 +141,7 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   );
 }
 
-export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoSrc, relatedProducts }) {
+export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs, relatedPhotoSrc, relatedProducts }) {
   const gallery = Array.isArray(photoSrcs);
   const [photo, setPhoto] = useState('front');
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -149,6 +161,9 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
   const related = relatedProducts || relatedSampleProducts(product.id);
 
   const option = product.options.find((item) => item.id === optionId);
+  const emailHref = !product.soldOut && contactMailto
+    ? emailConsultHref(contactMailto, product, option, qty)
+    : null;
   const needOption = hasOptions && !optionId && !product.soldOut;
   const total = useMemo(() => {
     if (!hasOptions) return product.price;
@@ -254,8 +269,9 @@ export default function ShopDetail({ product, photoSrc, photoSrcs, relatedPhotoS
               <span>총 상품 금액</span>
               <b>{totalText}</b>
             </div>
-            <div className={styles.buy}>
+            <div className={emailHref ? `${styles.buy} ${styles.buyWithEmail}` : styles.buy}>
               <ConsultLink className={styles.consult} />
+              {emailHref ? <a className={`${styles.consult} ${styles.emailConsult}`} href={emailHref}>이메일 상담</a> : null}
             </div>
             {!product.soldOut && product.depositAccount ? (
               <section className={styles.deposit} aria-label={product.depositTitle}>

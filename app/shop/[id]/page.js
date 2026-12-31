@@ -65,6 +65,7 @@ export default async function ShopDetailPage({ params }) {
 
   const chrome = await requestSiteChrome(await readHome());
   const header = chrome.header.replace('href="/shop">쇼핑</a>', 'href="/shop" aria-current="page">쇼핑</a>');
+  const contactMailto = chrome.footer.match(/\bhref="(mailto:[^"?]+)"/)?.[1];
 
   return (
     <>
@@ -72,6 +73,7 @@ export default async function ShopDetailPage({ params }) {
       <ShopDetail
         key={product.id}
         product={product}
+        contactMailto={contactMailto}
         photoSrc={postgres ? shopPhotoSrc(product.id) : product.hasPhoto ? photo.src : null}
         photoSrcs={postgres ? product.photoSrcs : undefined}
         relatedPhotoSrc={postgres ? null : photo.src}
