@@ -15,14 +15,13 @@ import {
 } from '../../../../lib/auth-config.js';
 import { auth } from '../../../../lib/auth.js';
 import {
-  findSignupUser,
   readSignupPolicies,
-  recordNewSignupConsent,
   signupAgeError,
   signupAgeResponse,
   signupAuthBody,
-  signupConsentError,
-  signupConsentResponse,
+  signupPolicyError,
+  signupPolicyResponse,
+  withSignupPolicies,
 } from '../../../../lib/signup-consent.js';
 import { toNextJsHandler } from 'better-auth/next-js';
 
@@ -115,24 +114,13 @@ export async function POST(request) {
   if (!isSignUpPath(request)) return handler.POST(request);
 
   const policies = await readSignupPolicies();
-  if (!policies) return signupConsentResponse('unavailable');
-
   const body = await readSignupBody(request);
-  if (!body || typeof body !== 'object') {
-    return handler.POST(signupAuthRequest(request, {}));
-  }
-
-  const consentError = signupConsentError(body, policies);
-  if (consentError) return signupConsentResponse(consentError);
+  const policyError = signupPolicyError(body, policies);
+  if (policyError) return signupPolicyResponse(policyError);
 
   const ageError = signupAgeError(body);
   if (ageError) return signupAgeResponse();
 
-  const existing = await findSignupUser(body.email);
-  const response = await handler.POST(signupAuthRequest(request, body));
-  if (response.status === 200) {
-    if (!existing) await recordNewSignupConsent(body.email, policies);
-    return signupAcceptedResponse();
-  }
-  return response;
+  const response = await withSignupPolicies(policies, () => handler.POST(signupAuthRequest(request, body)));
+  return response.status === 200 ? signupAcceptedResponse() : response;
 }

@@ -18,9 +18,14 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
       setMessage('만 14세 이상임을 확인해 주세요.');
       return;
     }
-    if (!form.agreeTerms.checked || !form.agreePrivacy.checked) {
+    if (!form.agreeTerms.checked) {
       setError(true);
-      setMessage('이용약관과 개인정보 처리방침에 각각 동의해 주세요.');
+      setMessage('이용약관에 동의해 주세요.');
+      return;
+    }
+    if (!form.acknowledgePrivacy.checked) {
+      setError(true);
+      setMessage('개인정보 처리방침의 내용을 확인해 주세요.');
       return;
     }
     setPending(true);
@@ -33,7 +38,7 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
       callbackURL: '/login?verified=1',
       confirmAge14: true,
       agreeTerms: true,
-      agreePrivacy: true,
+      acknowledgePrivacy: true,
       termsDocVersion: termsVersion,
       privacyDocVersion: privacyVersion,
     });
@@ -76,6 +81,7 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
         <span>비밀번호</span>
         <input type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} />
       </label>
+      <p className="lead">회원 계약을 체결하고 이행하기 위해 이름, 이메일, 비밀번호를 처리합니다. 이 정보는 계정 생성과 이메일 확인에 사용합니다.</p>
       <div className="auth-age">
         <label>
           <input type="checkbox" name="confirmAge14" required />
@@ -88,8 +94,8 @@ export default function SignupForm({ termsVersion, privacyVersion }) {
           <span><a href="/terms">이용약관</a>에 동의합니다.</span>
         </label>
         <label>
-          <input type="checkbox" name="agreePrivacy" required />
-          <span><a href="/privacy">개인정보 처리방침</a>에 동의합니다.</span>
+          <input type="checkbox" name="acknowledgePrivacy" required />
+          <span><a href="/privacy">개인정보 처리방침</a>의 내용을 확인했습니다.</span>
         </label>
       </div>
       <button className="btn" type="submit" disabled={pending}>회원가입</button>
