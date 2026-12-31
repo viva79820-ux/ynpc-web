@@ -3,7 +3,7 @@
 .case-page, .staff-page { --line:#dee6f1; --muted:#51647c; --panel:#f4f8fe; min-height:100vh; }
 .case-page :focus-visible, .staff-page :focus-visible { outline:2px solid var(--b); outline-offset:3px; }
 .case-banner { padding:31px 0 28px; }
-.case-banner h1, .staff-layout h1 { margin:0; font-size:32px; font-weight:750; line-height:1.36; }
+.case-banner h1 { margin:0; font-size:32px; font-weight:750; line-height:1.36; }
 .crumb { margin-bottom:8px; color:var(--muted); font-size:14px; }
 .crumb span { margin-inline:5px; }
 .crumb a:hover, .case-link:hover { text-decoration:underline; }
@@ -68,12 +68,11 @@
 .case-photo-dialog { width:min(850px,93vw); }
 .case-photo-dialog img { width:100%; max-height:70vh; object-fit:contain; margin-top:10px; }
 
-.staff-page { background:var(--panel); font-size:17px; }
-.staff-header { position:static; }
-.staff-header .row { min-height:64px; height:auto; }
-.staff-header .logo { width:145px; }
-.staff-layout { padding-block:24px 40px; }
-.staff-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:9px 14px; margin:8px 0 16px; }
+.staff-case-content { min-height:0; }
+.staff-case-content > [data-staff-panel] { padding:0; }
+.staff-case-content h1 { margin:0; font-size:25px; font-weight:800; line-height:1.3; letter-spacing:-.05em; }
+.staff-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:9px 14px; min-height:44px; margin:0 0 18px; }
+.staff-case-content .case-link { margin:0 0 10px; }
 .staff-box { padding:17px; border:1px solid var(--line); border-radius:16px; margin:0 0 13px; min-width:0; background:white; }
 .staff-box h2, .staff-box legend { margin:0 0 10px; font-size:22px; font-weight:750; }
 .staff-box legend { padding-inline:5px; margin:0; }
@@ -126,7 +125,7 @@
 }
 @media (max-width:680px) {
   .case-banner { padding:21px 0 18px; }
-  .case-banner h1, .staff-layout h1 { font-size:25px; }
+  .case-banner h1 { font-size:25px; }
   .case-catalog, .story-content { padding:17px 0 34px; }
   .case-toolbar { margin-bottom:13px; }
   .case-search { flex-basis:100%; }
@@ -140,7 +139,6 @@
   .story-section h2, .staff-box h2, .staff-box legend { font-size:19px; }
   .case-table th, .case-table td { padding:7px; font-size:14px; }
   .story-actions .btn, .staff-actions .btn { flex:1 1 130px; padding:6px 8px; font-size:15px; }
-  .staff-layout { padding-block:17px 30px; }
   .staff-fields, .spec-line { grid-template-columns:1fr; }
   .staff-box { padding:11px; }
 }

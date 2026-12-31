@@ -24,7 +24,7 @@ async function preparePhoto(file) {
   }
 }
 
-export async function mountEditor(client, panel) {
+export async function mountEditor(client, root, panel, { id, signal }) {
   const editor = panel.querySelector('#case-editor');
   const form = editor.elements;
   const alerts = panel.querySelector('[data-errors]');
@@ -32,16 +32,34 @@ export async function mountEditor(client, panel) {
   const feedback = panel.querySelector('[data-feedback]');
   const state = panel.querySelector('[data-state]');
   const specs = panel.querySelector('[data-specs]');
-  const specTemplate = document.querySelector('#spec-row');
+  const specTemplate = root.querySelector('#spec-row');
   const photoList = panel.querySelector('[data-photo-list]');
-  const preview = document.querySelector('#staff-preview');
+  const preview = root.querySelector('#staff-preview');
   const selection = panel.querySelector('input[type="file"]');
   const photoStatus = panel.querySelector('[data-photo-status]');
   const photos = [];
-  const id = new URLSearchParams(location.search).get('id');
+  let editHref = location.href;
   let current = null;
   let saving = false;
   let preparingPhotos = false;
+
+  signal.addEventListener('abort', () => {
+    for (const photo of photos) {
+      if (photo.url) URL.revokeObjectURL(photo.url);
+    }
+  }, { once: true });
+
+  function updateEditUrl() {
+    if (signal.aborted || location.href !== editHref) return;
+    const url = new URL(editHref);
+    url.searchParams.set('id', current.id);
+    if (url.href !== editHref) {
+      // Keep Next's existing history entry so saving does not interrupt a pending navigation.
+      history.replaceState(history.state, '', url);
+      editHref = url.href;
+    }
+    panel.querySelector('h1').textContent = '시공사례 수정';
+  }
 
   function fail(messages) {
     errors.replaceChildren(...messages.map((text) => make('li', text)));
@@ -84,12 +102,12 @@ export async function mountEditor(client, panel) {
     void Promise.all(photos.map(async (item, index) => {
       try {
         const response = await fetch('/api/staff/cases/' + data.id + '/photos/' + index, {
-          cache: 'no-store',
+          cache: 'no-store', signal,
         });
         if (!response.ok) return;
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
-        if (!photos.includes(item)) {
+        if (signal.aborted || !photos.includes(item)) {
           URL.revokeObjectURL(url);
           return;
         }
@@ -132,6 +150,7 @@ export async function mountEditor(client, panel) {
   }
 
   function refreshPhotos() {
+    if (signal.aborted) return;
     photoStatus.textContent = photos.length ? photos.length + '장 · 첫 번째 사진이 대표 사진입니다.' : '선택한 사진이 없습니다.';
     photoList.replaceChildren();
     for (const [index, item] of photos.entries()) {
@@ -216,10 +235,7 @@ export async function mountEditor(client, panel) {
             return;
           }
           current = first.result.case;
-          const url = new URL(location.href);
-          url.searchParams.set('id', current.id);
-          history.replaceState(null, '', url);
-          panel.querySelector('h1').textContent = '시공사례 수정';
+          updateEditUrl();
           setState();
 
           const kept = await saveDraft({
@@ -394,10 +410,7 @@ export async function mountEditor(client, panel) {
           .insert({ ...fields, status: 'draft' }).select(columns).single();
         if (error) throw error;
         current = data;
-        const url = new URL(location.href);
-        url.searchParams.set('id', current.id);
-        history.replaceState(null, '', url);
-        panel.querySelector('h1').textContent = '시공사례 수정';
+        updateEditUrl();
         setState();
       }
 
@@ -449,7 +462,7 @@ export async function mountEditor(client, panel) {
     }
     let data = null;
     if (usePostgresCases) {
-      const response = await fetch('/api/staff/cases/' + id, { cache: 'no-store' });
+      const response = await fetch('/api/staff/cases/' + id, { cache: 'no-store', signal });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body?.ok || !body.case?.id) {
         fail(['시공사례를 열지 못했습니다. 목록으로 돌아가 주세요.']);
@@ -464,6 +477,7 @@ export async function mountEditor(client, panel) {
       }
       data = loaded.data;
     }
+    if (signal.aborted) return;
     current = data;
     panel.querySelector('h1').textContent = '시공사례 수정';
     if (usePostgresCases) {
@@ -477,7 +491,7 @@ export async function mountEditor(client, panel) {
       photos.push(...saved);
       void Promise.all(saved.map(async (item) => {
         const url = await photoObjectUrl(client, item.path).catch(() => '');
-        if (!photos.includes(item)) {
+        if (signal.aborted || !photos.includes(item)) {
           if (url) URL.revokeObjectURL(url);
           return;
         }
@@ -534,6 +548,7 @@ export async function mountEditor(client, panel) {
       const prepared = [];
       try {
         for (const file of selected) prepared.push(await resizeCasePhoto(file));
+        if (signal.aborted) return;
         photos.push(...prepared.map((file) => ({ path: '', file, url: URL.createObjectURL(file) })));
         refreshPhotos();
       } catch (error) {

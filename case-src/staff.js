@@ -1,33 +1,9 @@
 import { caseTable, categories, dateText, getClient, make, statuses, usePostgresCases } from './shared.js';
 import { mountEditor } from './editor.js';
 
-const main = document.querySelector('main');
-const login = document.querySelector('#staff-login');
-const loginMessage = login.querySelector('[role="status"]');
-const panel = document.querySelector('[data-staff-panel]');
-const client = getClient(true);
-const signout = document.querySelector('[data-signout]');
-const loginButton = login.querySelector('button[type="submit"]');
+let legacyClient;
 
-async function signedIn(session) {
-  if (!session?.user) return false;
-  const { data, error } = await client.from('installation_case_staff')
-    .select('user_id').eq('user_id', session.user.id).maybeSingle();
-  if (error) throw error;
-  if (!data) {
-    await client.auth.signOut({ scope: 'local' });
-    loginMessage.textContent = '시공사례 직원 권한이 있는 계정으로 로그인해 주세요.';
-    return false;
-  }
-  login.hidden = true;
-  panel.hidden = false;
-  signout.hidden = false;
-  if (main.dataset.staffView === 'editor') void mountEditor(client, panel);
-  else mountList();
-  return true;
-}
-
-function mountList() {
+function mountList(client, panel, signal) {
   const rows = panel.querySelector('tbody');
   const form = panel.querySelector('form[role="search"]');
   const status = panel.querySelector('[data-status]');
@@ -74,9 +50,9 @@ function mountList() {
         if (rawTitle) params.set('title', rawTitle);
         if (offset) params.set('offset', String(offset));
         const query = params.toString();
-        const response = await fetch('/api/staff/cases' + (query ? '?' + query : ''), { cache: 'no-store' });
+        const response = await fetch('/api/staff/cases' + (query ? '?' + query : ''), { cache: 'no-store', signal });
         const body = await response.json().catch(() => ({}));
-        if (current !== generation) return;
+        if (signal.aborted || current !== generation) return;
         if (!response.ok || !body?.ok || !Array.isArray(body.items)) {
           status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
           return;
@@ -91,7 +67,7 @@ function mountList() {
         if (title) query = query.ilike('title', '%' + title + '%');
         if (active) query = query.eq('status', active);
         const { data, error } = await query;
-        if (current !== generation) return;
+        if (signal.aborted || current !== generation) return;
         if (error) {
           status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
           return;
@@ -100,7 +76,7 @@ function mountList() {
         hasMore = data.length > 20;
       }
     } catch {
-      if (current !== generation) return;
+      if (signal.aborted || current !== generation) return;
       status.textContent = '시공사례를 불러오지 못했습니다. 로그인 상태를 확인해 주세요.';
       return;
     }
@@ -120,19 +96,45 @@ function mountList() {
   void list(true);
 }
 
-if (usePostgresCases) {
-  login.hidden = true;
-  panel.hidden = false;
-  signout.hidden = false;
-  signout.addEventListener('click', async () => {
-    await fetch('/api/auth/sign-out', { method: 'POST' });
-    location.replace('/login');
-  });
-  if (main.dataset.staffView === 'editor') void mountEditor(null, panel);
-  else mountList();
-} else if (!client) {
-  loginMessage.textContent = '직원 로그인 연결 설정이 필요합니다.';
-} else {
+export async function mountStaffCases(root, { view, id, signal }) {
+  const login = root.querySelector('#staff-login');
+  const panel = root.querySelector('[data-staff-panel]');
+
+  function showPanel(client) {
+    if (signal.aborted) return;
+    login.hidden = true;
+    panel.hidden = false;
+    if (view === 'editor') return mountEditor(client, root, panel, { id, signal });
+    mountList(client, panel, signal);
+  }
+
+  if (usePostgresCases) return showPanel(null);
+
+  const client = legacyClient ??= getClient(true);
+  const signout = root.querySelector('[data-signout]');
+  const loginMessage = login.querySelector('[role="status"]');
+  const loginButton = login.querySelector('button[type="submit"]');
+  if (!client) {
+    loginMessage.textContent = '직원 로그인 연결 설정이 필요합니다.';
+    return;
+  }
+
+  async function signedIn(session) {
+    if (!session?.user || signal.aborted) return false;
+    const { data, error } = await client.from('installation_case_staff')
+      .select('user_id').eq('user_id', session.user.id).maybeSingle();
+    if (signal.aborted) return false;
+    if (error) throw error;
+    if (!data) {
+      await client.auth.signOut({ scope: 'local' });
+      loginMessage.textContent = '시공사례 직원 권한이 있는 계정으로 로그인해 주세요.';
+      return false;
+    }
+    signout.hidden = false;
+    await showPanel(client);
+    return true;
+  }
+
   loginButton.disabled = false;
   login.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -156,7 +158,7 @@ if (usePostgresCases) {
   });
   signout.addEventListener('click', async () => {
     await client.auth.signOut({ scope: 'local' });
-    location.replace('/staff/cases');
+    if (!signal.aborted) location.replace('/staff/cases');
   });
   try {
     const { data } = await client.auth.getSession();

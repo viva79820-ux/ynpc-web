@@ -19,7 +19,7 @@ const LINKS = [
   {
     href: '/staff/cases',
     title: '시공사례 관리',
-    text: '기존 시공사례 직원 화면으로 이동합니다.',
+    text: '시공사례를 검색하고 등록·공개 상태를 관리합니다.',
     action: '시공사례 관리 열기',
   },
   {

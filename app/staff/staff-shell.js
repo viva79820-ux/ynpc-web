@@ -35,12 +35,11 @@ function NavLink({ item, current, onNavigate }) {
       onClick={onNavigate}
     >
       {item.label}
-      {item.preparing ? <span className={styles.soon}>준비 중</span> : null}
     </Link>
   );
 }
 
-export default function StaffShell({ current, title, children }) {
+export default function StaffShell({ current, title, badge, showProfile = true, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const menuCloseRef = useRef(null);
@@ -78,7 +77,7 @@ export default function StaffShell({ current, title, children }) {
           >
             닫기
           </button>
-          <Link className={styles.brand} href="/staff">
+          <Link className={styles.brand} href="/" onClick={closeMenu}>
             영남컴퓨터
           </Link>
           <p className={styles.brandSub}>판매관리</p>
@@ -108,7 +107,7 @@ export default function StaffShell({ current, title, children }) {
           </nav>
         </aside>
         <div>
-          <div className={styles.tb}>
+          <header className={styles.tb}>
             <button
               type="button"
               className={styles.menuBtn}
@@ -121,12 +120,15 @@ export default function StaffShell({ current, title, children }) {
               ☰
             </button>
             <Link href="/shop">쇼핑몰 보기</Link>
-            <StaffProfile className={styles.who} />
-          </div>
+            {showProfile ? <StaffProfile className={styles.who} /> : null}
+          </header>
           <main className={styles.main}>
-            <div className={styles.hd}>
-              <h1>{title}</h1>
-            </div>
+            {title ? (
+              <div className={styles.hd}>
+                <h1>{title}</h1>
+                {badge ? <span className={styles.badge}>{badge}</span> : null}
+              </div>
+            ) : null}
             {children}
           </main>
         </div>

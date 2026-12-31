@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import StaffProfile from '../../../../components/staff-profile';
+import StaffShell from '../../staff-shell';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OFFICE_EQUIPMENT_FIELDS, OFFICE_EQUIPMENT_NOTICE } from './disclosure-fields';
@@ -74,10 +73,6 @@ function SavedPhotoThumb({ src, alt, missingText }) {
 
 export default function ProductForm({ requestedId = '', product, salesFields = {}, loadError = '' }) {
   const photosRef = useRef({ main: null, extra: [] });
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuBtnRef = useRef(null);
-  const menuCloseRef = useRef(null);
-  const menuWasOpen = useRef(false);
   const [category, setCategory] = useState(product?.category ?? '');
   const [name, setName] = useState(product?.name ?? '');
   const [price, setPrice] = useState(product?.price ?? '');
@@ -554,887 +549,799 @@ export default function ProductForm({ requestedId = '', product, salesFields = {
     }
   }
 
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
-  function onCurrentMenu(event) {
-    event.preventDefault();
-    closeMenu();
-  }
-
-  useEffect(() => {
-    if (!menuOpen) {
-      if (menuWasOpen.current) menuBtnRef.current?.focus();
-      menuWasOpen.current = false;
-      return undefined;
-    }
-    menuWasOpen.current = true;
-    menuCloseRef.current?.focus();
-    function onKey(event) {
-      if (event.key === 'Escape') closeMenu();
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
-
   return (
-    <div className={styles.page}>
-      <div className={styles.app}>
-        <aside className={`${styles.sb} ${menuOpen ? styles.sbOpen : ''}`} id="staff-menu">
-          <button
-            type="button"
-            className={styles.menuClose}
-            ref={menuCloseRef}
-            aria-label="메뉴 닫기"
-            onClick={closeMenu}
+    <StaffShell
+      current="new"
+      title={editingListedProduct ? '상품 수정' : '상품 등록'}
+      badge={productStatus === 'on_sale' ? '판매 중' : productStatus === 'stopped' ? '판매 중지' : draftId ? '임시저장' : '작성 중'}
+    >
+      <div className={styles.content}>
+        <p className={styles.note}>
+          임시저장과 판매 시작은 직원 로그인 뒤에 됩니다. 판매 중이거나 판매 중지된 상품은 같은 화면에서 수정합니다.
+          사진은 저장할 때 올리고, 이미 올린 사진은 다시 올리지 않습니다. 사무용기기 고시 항목은 공정거래위원회고시
+          제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
+        </p>
+        {loadError ? (
+          <p className={styles.note} role="alert">{loadError}</p>
+        ) : (
+          <form
+            className={styles.reg}
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (editingListedProduct) saveDraft();
+              else startSale();
+            }}
           >
-            닫기
-          </button>
-          <Link className={styles.brand} href="/staff" onClick={closeMenu}>
-            영남컴퓨터
-          </Link>
-          <p className={styles.brandSub}>판매관리</p>
-          <nav aria-label="판매관리 메뉴">
-            <Link className={styles.navItem} href="/staff" onClick={closeMenu}>
-              홈
-            </Link>
-            <h2>상품</h2>
-            <Link className={styles.navItem} href="/staff/products" onClick={closeMenu}>
-              상품 목록
-            </Link>
-            <Link
-              className={styles.navCurrent}
-              href="/staff/products/new"
-              aria-current="page"
-              onClick={onCurrentMenu}
-            >
-              상품 등록
-            </Link>
-            <h2>홈페이지</h2>
-            <Link className={styles.navItem} href="/staff/cases" onClick={closeMenu}>
-              시공사례 관리
-            </Link>
-            <h2>설정</h2>
-            <Link className={styles.navItem} href="/staff/sales-settings" onClick={closeMenu}>
-              판매 기준
-            </Link>
-            <Link className={styles.navItem} href="/shop" onClick={closeMenu}>
-              쇼핑
-            </Link>
-          </nav>
-        </aside>
-        <div>
-          <div className={styles.tb}>
-            <button
-              type="button"
-              className={styles.menuBtn}
-              ref={menuBtnRef}
-              aria-label="메뉴 열기"
-              aria-expanded={menuOpen}
-              aria-controls="staff-menu"
-              onClick={() => setMenuOpen(true)}
-            >
-              ☰
-            </button>
-            <Link href="/shop">쇼핑몰 보기</Link>
-            <StaffProfile className={styles.who} />
-          </div>
-          <main className={styles.main}>
-            <div className={styles.hd}>
-              <h1>{editingListedProduct ? '상품 수정' : '상품 등록'}</h1>
-              <span className={styles.badge}>
-                {productStatus === 'on_sale' ? '판매 중' : productStatus === 'stopped' ? '판매 중지' : draftId ? '임시저장' : '작성 중'}
-              </span>
-            </div>
-            <p className={styles.note}>
-              임시저장과 판매 시작은 직원 로그인 뒤에 됩니다. 판매 중이거나 판매 중지된 상품은 같은 화면에서 수정합니다.
-              사진은 저장할 때 올리고, 이미 올린 사진은 다시 올리지 않습니다. 사무용기기 고시 항목은 공정거래위원회고시
-              제2022-15호를 따릅니다. 다른 품목의 분류와 인증값은 직원이 확인한 값만 입력합니다.
-            </p>
-            {loadError ? (
-              <p className={styles.note} role="alert">{loadError}</p>
-            ) : (
-            <form
-              className={styles.reg}
-              noValidate
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (editingListedProduct) saveDraft();
-                else startSale();
-              }}
-            >
-              <div>
-                <section className={`${styles.card} ${styles.section}`} id="r1">
-                  <h2>기본 정보</h2>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="ct">
-                      분류<i className={styles.req}>*</i>
-                    </label>
-                    <select
-                      id="ct"
-                      className={styles.narrow}
-                      value={category}
-                      onChange={(event) => setCategory(event.target.value)}
-                    >
-                      <option value="">선택해 주세요</option>
-                      <option>조립PC</option>
-                      <option>중고PC</option>
-                      <option>주변기기</option>
-                    </select>
+            <div>
+              <section className={`${styles.card} ${styles.section}`} id="r1">
+                <h2>기본 정보</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="ct">
+                    분류<i className={styles.req}>*</i>
+                  </label>
+                  <select
+                    id="ct"
+                    className={styles.narrow}
+                    value={category}
+                    onChange={(event) => setCategory(event.target.value)}
+                  >
+                    <option value="">선택해 주세요</option>
+                    <option>조립PC</option>
+                    <option>중고PC</option>
+                    <option>주변기기</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="nm">
+                    상품명<i className={styles.req}>*</i>
+                  </label>
+                  <div className={styles.count}>
+                    <input
+                      id="nm"
+                      maxLength={100}
+                      placeholder="고객에게 보이는 상품 이름"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                    <span>{name.length} / 100</span>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="nm">
-                      상품명<i className={styles.req}>*</i>
-                    </label>
-                    <div className={styles.count}>
-                      <input
-                        id="nm"
-                        maxLength={100}
-                        placeholder="고객에게 보이는 상품 이름"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                      />
-                      <span>{name.length} / 100</span>
-                    </div>
-                  </div>
-                </section>
+                </div>
+              </section>
 
-                <section className={`${styles.card} ${styles.section}`} id="r2">
-                  <h2>판매가와 재고</h2>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="pr">
-                      판매가<i className={styles.req}>*</i>
-                    </label>
+              <section className={`${styles.card} ${styles.section}`} id="r2">
+                <h2>판매가와 재고</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="pr">
+                    판매가<i className={styles.req}>*</i>
+                  </label>
+                  <div className={styles.unit}>
+                    <input
+                      id="pr"
+                      inputMode="numeric"
+                      placeholder="숫자만 입력"
+                      value={price}
+                      onChange={(event) => setPrice(formatNumber(event.target.value))}
+                    />
+                    원
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="sq">
+                    재고 수량<i className={styles.req}>*</i>
+                  </label>
+                  <div>
                     <div className={styles.unit}>
                       <input
-                        id="pr"
+                        id="sq"
                         inputMode="numeric"
                         placeholder="숫자만 입력"
-                        value={price}
-                        onChange={(event) => setPrice(formatNumber(event.target.value))}
+                        value={shownStock}
+                        readOnly={useOptions}
+                        onChange={(event) => setStock(formatNumber(event.target.value))}
                       />
-                      원
+                      개
                     </div>
+                    <p className={styles.hint}>
+                      {useOptions
+                        ? '옵션별 재고를 더해 자동으로 계산합니다.'
+                        : '재고가 0개가 되면 자동으로 품절로 표시됩니다.'}
+                    </p>
                   </div>
+                </div>
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r3">
+                <h2>옵션</h2>
+                <div className={styles.field}>
+                  <span className={styles.label}>옵션 사용</span>
+                  <div>
+                    <div className={styles.seg}>
+                      <button type="button" aria-pressed={useOptions} onClick={() => setUseOptions(true)}>
+                        사용
+                      </button>
+                      <button type="button" aria-pressed={!useOptions} onClick={() => setUseOptions(false)}>
+                        사용 안 함
+                      </button>
+                    </div>
+                    {useOptions ? (
+                      <div>
+                        <div className={styles.optTable}>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>옵션 이름</th>
+                                <th>추가 금액</th>
+                                <th>재고</th>
+                                <th></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {options.map((row, index) => (
+                                <tr key={index}>
+                                  <td>
+                                    <input
+                                      aria-label="옵션 이름"
+                                      placeholder="예: 윈도우 11 설치"
+                                      value={row.name}
+                                      onChange={(event) =>
+                                        setOptions((prev) =>
+                                          prev.map((item, i) =>
+                                            i === index ? { ...item, name: event.target.value } : item,
+                                          ),
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      inputMode="numeric"
+                                      aria-label="추가 금액"
+                                      value={row.extra}
+                                      onChange={(event) =>
+                                        setOptions((prev) =>
+                                          prev.map((item, i) =>
+                                            i === index ? { ...item, extra: formatNumber(event.target.value) } : item,
+                                          ),
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      inputMode="numeric"
+                                      aria-label="옵션 재고"
+                                      value={row.stock}
+                                      onChange={(event) =>
+                                        setOptions((prev) =>
+                                          prev.map((item, i) =>
+                                            i === index ? { ...item, stock: formatNumber(event.target.value) } : item,
+                                          ),
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      className={styles.remove}
+                                      onClick={() =>
+                                        setOptions((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev))
+                                      }
+                                    >
+                                      삭제
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <button
+                          type="button"
+                          className={`${styles.btnLine} ${styles.btnSmall}`}
+                          onClick={() => setOptions((prev) => [...prev, emptyOption()])}
+                        >
+                          옵션 추가
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r4">
+                <h2>상품 사진</h2>
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    대표 이미지<i className={styles.req}>*</i>
+                  </span>
+                  <div>
+                    <label
+                      className={`${styles.up} ${mainPhoto || savedMainPhotoRef ? styles.upOn : ''}`}
+                    >
+                      {mainPhoto ? (
+                        <img alt="선택한 대표 이미지 미리보기" src={mainPhoto.url} />
+                      ) : savedMainPhotoRef && draftId ? (
+                        <SavedPhotoThumb
+                          src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/0`}
+                          alt="저장된 대표 이미지 미리보기"
+                          missingText="저장된 대표 사진을 찾을 수 없습니다."
+                        />
+                      ) : (
+                        <>
+                          +
+                          <br />
+                          사진 선택
+                        </>
+                      )}
+                      <input type="file" accept="image/*" aria-label="대표 이미지 선택" onChange={onMainFile} />
+                    </label>
+                    {mainPhoto ? (
+                      <button
+                        type="button"
+                        className={styles.remove}
+                        onClick={() => {
+                          URL.revokeObjectURL(mainPhoto.url);
+                          setMainPhoto(null);
+                        }}
+                      >
+                        대표 이미지 지우기
+                      </button>
+                    ) : null}
+                    <p className={styles.hint}>정사각형 사진을 권장합니다. 목록과 상세 화면 맨 앞에 나옵니다.</p>
+                    {mainPhoto && !mainPhoto.photoRef ? (
+                      <p className={styles.hint}>저장하면 이 대표 사진을 올립니다.</p>
+                    ) : null}
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <span className={styles.label}>추가 이미지</span>
+                  <div className={styles.uploads}>
+                    {savedExtraPhotoRefs.map((photoRef, extraIndex) =>
+                      extraPhotos.some((photo) => photo.photoRef === photoRef) ? null : (
+                        <div key={photoRef}>
+                          <div className={`${styles.up} ${styles.upOn}`}>
+                            {draftId ? (
+                              <SavedPhotoThumb
+                                src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/${extraIndex + 1}`}
+                                alt={`저장된 추가 이미지 ${extraIndex + 1} 미리보기`}
+                                missingText="저장된 추가 사진을 찾을 수 없습니다."
+                              />
+                            ) : (
+                              <span className={styles.missingPhoto}>저장된 추가 사진을 찾을 수 없습니다.</span>
+                            )}
+                          </div>
+                        </div>
+                      ),
+                    )}
+                    {extraPhotos.map((photo, index) => (
+                      <div key={photo.url}>
+                        <div className={`${styles.up} ${styles.upOn}`}>
+                          <img alt={`추가 이미지 ${index + 1} 미리보기`} src={photo.url} />
+                        </div>
+                        <button type="button" className={styles.remove} onClick={() => removeExtra(index)}>
+                          삭제
+                        </button>
+                        {photo.photoRef ? null : (
+                          <p className={styles.hint}>저장하면 이 추가 사진을 올립니다.</p>
+                        )}
+                      </div>
+                    ))}
+                    <label className={styles.up}>
+                      +
+                      <br />
+                      사진 추가
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        aria-label="추가 이미지 선택"
+                        onChange={onExtraFiles}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r5">
+                <h2>상세페이지</h2>
+                <div className={styles.field} style={{ display: 'block' }}>
+                  <div className={styles.editor}>
+                    <div className={styles.tabs}>
+                      <button
+                        type="button"
+                        aria-pressed={detailMode === 'write'}
+                        onClick={() => {
+                          setDetailMode('write');
+                          setEditorMode('write');
+                        }}
+                      >
+                        직접 작성
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={detailMode === 'html'}
+                        onClick={() => {
+                          setDetailMode('html');
+                          setEditorMode('html');
+                        }}
+                      >
+                        HTML 작성
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={detailMode === 'preview'}
+                        onClick={() => setDetailMode('preview')}
+                      >
+                        미리보기
+                      </button>
+                    </div>
+                    {detailMode === 'write' ? (
+                      <textarea
+                        aria-label="상세페이지 내용"
+                        rows={10}
+                        value={writeText}
+                        onChange={(event) => setWriteText(event.target.value)}
+                      />
+                    ) : null}
+                    {detailMode === 'html' ? (
+                      <textarea
+                        aria-label="상세페이지 HTML"
+                        spellCheck={false}
+                        rows={10}
+                        value={htmlText}
+                        onChange={(event) => setHtmlText(event.target.value)}
+                      />
+                    ) : null}
+                    {detailMode === 'preview' ? (
+                      <iframe
+                        className={styles.preview}
+                        sandbox=""
+                        title="상세페이지 미리보기"
+                        srcDoc={previewDoc(htmlText.trim() ? 'html' : 'write', writeText, htmlText)}
+                      />
+                    ) : null}
+                  </div>
+                  <p className={styles.hint}>
+                    HTML은 글자로만 다루며, 미리보기는 스크립트를 실행하지 않는 창에서만 보여 줍니다.
+                  </p>
+                </div>
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r6">
+                <h2>상품 주요정보</h2>
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    상품 상태<i className={styles.req}>*</i>
+                  </span>
+                  <div className={styles.seg}>
+                    <button type="button" aria-pressed={condition === 'new'} onClick={() => setCondition('new')}>
+                      새 상품
+                    </button>
+                    <button type="button" aria-pressed={condition === 'used'} onClick={() => setCondition('used')}>
+                      중고 상품
+                    </button>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <span className={styles.label}>제품 정보</span>
+                  <div className={styles.grid2}>
+                    <label>
+                      모델명
+                      <input value={model} onChange={(event) => setModel(event.target.value)} />
+                    </label>
+                    <label>
+                      브랜드
+                      <input value={brand} onChange={(event) => setBrand(event.target.value)} />
+                    </label>
+                    <label>
+                      제조사
+                      <input value={maker} onChange={(event) => setMaker(event.target.value)} />
+                    </label>
+                    <label>
+                      원산지
+                      <input value={origin} onChange={(event) => setOrigin(event.target.value)} />
+                    </label>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    KC 인증<i className={styles.req}>*</i>
+                  </span>
+                  <div>
+                    <div className={styles.seg}>
+                      <button type="button" aria-pressed={kc === ''} onClick={() => setKc('')}>
+                        미확인
+                      </button>
+                      <button type="button" aria-pressed={kc === 'target'} onClick={() => setKc('target')}>
+                        대상
+                      </button>
+                      <button type="button" aria-pressed={kc === 'nontarget'} onClick={() => setKc('nontarget')}>
+                        비대상
+                      </button>
+                      <button type="button" aria-pressed={kc === 'exempt'} onClick={() => setKc('exempt')}>
+                        면제
+                      </button>
+                    </div>
+                    {kc === 'target' ? (
+                      <div className={styles.grid2} style={{ marginTop: 11 }}>
+                        <label>
+                          인증 기관
+                          <input value={kcOrg} onChange={(event) => setKcOrg(event.target.value)} />
+                        </label>
+                        <label>
+                          인증 번호
+                          <input
+                            id="kn"
+                            placeholder="인증서에 적힌 번호를 그대로 입력"
+                            value={kcNo}
+                            onChange={(event) => setKcNo(event.target.value)}
+                          />
+                        </label>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    에너지소비효율등급<i className={styles.req}>*</i>
+                  </span>
+                  <div>
+                    <div className={styles.seg}>
+                      <button type="button" aria-pressed={energy === ''} onClick={() => setEnergy('')}>
+                        미확인
+                      </button>
+                      <button type="button" aria-pressed={energy === 'yes'} onClick={() => setEnergy('yes')}>
+                        적용 대상
+                      </button>
+                      <button type="button" aria-pressed={energy === 'no'} onClick={() => setEnergy('no')}>
+                        적용 대상 아님
+                      </button>
+                    </div>
+                    {energy === 'yes' ? (
+                      <label className={styles.grade}>
+                        등급
+                        <input
+                          id="eg"
+                          placeholder="확인한 등급을 그대로 입력"
+                          value={energyGrade}
+                          onChange={(event) => setEnergyGrade(event.target.value)}
+                        />
+                      </label>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r7">
+                <h2>상품정보제공고시</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="notice-item">
+                    고시 품목<i className={styles.req}>*</i>
+                  </label>
+                  <div>
+                    <select
+                      id="notice-item"
+                      value={noticeItem}
+                      onChange={(event) => setNoticeItem(event.target.value)}
+                    >
+                      <option value="">선택해 주세요</option>
+                      <option value={NOTICE_ITEM_OFFICE}>{OFFICE_EQUIPMENT_NOTICE.itemGroupName}</option>
+                      <option value={NOTICE_ITEM_OTHER}>다른 품목</option>
+                    </select>
+                    <p className={styles.hint}>
+                      판매 분류와 따로 고릅니다. 확인되지 않은 품목의 항목과 인증값은 채우지 않습니다.
+                    </p>
+                  </div>
+                </div>
+                {noticeItem === NOTICE_ITEM_OFFICE ? (
+                  <>
+                    <div className={styles.field}>
+                      <span className={styles.label}>
+                        수입 여부<i className={styles.req}>*</i>
+                      </span>
+                      <ChoiceSeg
+                        value={imported}
+                        onChange={setImported}
+                        options={[
+                          ['', '미확인'],
+                          ['yes', '수입품'],
+                          ['no', '해당 없음'],
+                        ]}
+                      />
+                    </div>
+                    {imported === 'yes' ? (
+                      <div className={styles.field}>
+                        <span className={styles.label}>
+                          병행수입 여부<i className={styles.req}>*</i>
+                        </span>
+                        <ChoiceSeg
+                          value={parallelImport}
+                          onChange={setParallelImport}
+                          options={[
+                            ['', '미확인'],
+                            ['yes', '병행수입'],
+                            ['no', '해당 없음'],
+                          ]}
+                        />
+                      </div>
+                    ) : null}
+                    <div className={styles.field}>
+                      <span className={styles.label}>
+                        휴대형 여부<i className={styles.req}>*</i>
+                      </span>
+                      <ChoiceSeg
+                        value={portable}
+                        onChange={setPortable}
+                        options={[
+                          ['', '미확인'],
+                          ['yes', '휴대형'],
+                          ['no', '해당 없음'],
+                        ]}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <span className={styles.label}>
+                        고시 항목<i className={styles.req}>*</i>
+                      </span>
+                      <div>
+                        <p className={styles.hint}>
+                          KC 인증과 에너지소비효율등급은 상품 주요정보의 직원 선택을 따릅니다.
+                        </p>
+                        <div className={styles.grid2}>
+                          {visibleOfficeEquipmentValueFields({
+                            noticeItem,
+                            kc,
+                            energy,
+                            imported,
+                            parallelImport,
+                            portable,
+                          }).map((field) => (
+                            <label key={field.key}>
+                              {field.label}
+                              {field.key === 'kcIdentifier' ? null : <i className={styles.req}>*</i>}
+                              <input
+                                id={`disclosure-${field.key}`}
+                                value={disclosure[field.key] ?? ''}
+                                onChange={(event) =>
+                                  setDisclosure((prev) => ({ ...prev, [field.key]: event.target.value }))
+                                }
+                              />
+                              {field.hint ? <span className={styles.hint}>{field.hint}</span> : null}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+                {noticeItem === NOTICE_ITEM_OTHER ? (
                   <div className={styles.field}>
-                    <label className={styles.label} htmlFor="sq">
-                      재고 수량<i className={styles.req}>*</i>
+                    <span className={styles.label}>고시 항목</span>
+                    <p className={styles.hint}>이 품목의 고시 항목은 아직 연결하지 않았습니다.</p>
+                  </div>
+                ) : null}
+              </section>
+
+              <section className={`${styles.card} ${styles.section}`} id="r8">
+                <h2>배송·반품·교환</h2>
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    배송비<i className={styles.req}>*</i>
+                  </span>
+                  <div>
+                    <div className={styles.seg}>
+                      <button type="button" aria-pressed={shipFee === 'free'} onClick={() => setShipFee('free')}>
+                        무료배송
+                      </button>
+                      <button type="button" aria-pressed={shipFee === 'paid'} onClick={() => setShipFee('paid')}>
+                        유료배송
+                      </button>
+                    </div>
+                    {shipFee === 'paid' ? (
+                      <div className={styles.unit} style={{ marginTop: 10 }}>
+                        <input
+                          value={shipAmount}
+                          inputMode="numeric"
+                          aria-label="배송비"
+                          onChange={(event) => setShipAmount(formatNumber(event.target.value))}
+                        />
+                        원
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                {shipFee === 'paid' ? (
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="island-fee">
+                      제주·도서산간 추가 배송비
                     </label>
                     <div>
                       <div className={styles.unit}>
                         <input
-                          id="sq"
+                          id="island-fee"
+                          value={islandFee}
                           inputMode="numeric"
-                          placeholder="숫자만 입력"
-                          value={shownStock}
-                          readOnly={useOptions}
-                          onChange={(event) => setStock(formatNumber(event.target.value))}
+                          placeholder="미입력"
+                          onChange={(event) => setIslandFee(formatNumber(event.target.value))}
                         />
-                        개
+                        원
                       </div>
                       <p className={styles.hint}>
-                        {useOptions
-                          ? '옵션별 재고를 더해 자동으로 계산합니다.'
-                          : '재고가 0개가 되면 자동으로 품절로 표시됩니다.'}
+                        {islandFee === ''
+                          ? '아직 입력하지 않았습니다. 추가하지 않으면 0을 입력합니다.'
+                          : parseWholeNumber(islandFee).status !== 'ok'
+                            ? '0 이상의 정수만 입력합니다.'
+                            : parseWholeNumber(islandFee).value === 0
+                              ? '추가 배송비 없음으로 입력했습니다.'
+                              : `제주·도서산간에 ${islandFee}원을 더합니다.`}
                       </p>
                     </div>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r3">
-                  <h2>옵션</h2>
-                  <div className={styles.field}>
-                    <span className={styles.label}>옵션 사용</span>
-                    <div>
-                      <div className={styles.seg}>
-                        <button type="button" aria-pressed={useOptions} onClick={() => setUseOptions(true)}>
-                          사용
-                        </button>
-                        <button type="button" aria-pressed={!useOptions} onClick={() => setUseOptions(false)}>
-                          사용 안 함
-                        </button>
-                      </div>
-                      {useOptions ? (
-                        <div>
-                          <div className={styles.optTable}>
-                            <table>
-                              <thead>
-                                <tr>
-                                  <th>옵션 이름</th>
-                                  <th>추가 금액</th>
-                                  <th>재고</th>
-                                  <th></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {options.map((row, index) => (
-                                  <tr key={index}>
-                                    <td>
-                                      <input
-                                        aria-label="옵션 이름"
-                                        placeholder="예: 윈도우 11 설치"
-                                        value={row.name}
-                                        onChange={(event) =>
-                                          setOptions((prev) =>
-                                            prev.map((item, i) =>
-                                              i === index ? { ...item, name: event.target.value } : item,
-                                            ),
-                                          )
-                                        }
-                                      />
-                                    </td>
-                                    <td>
-                                      <input
-                                        inputMode="numeric"
-                                        aria-label="추가 금액"
-                                        value={row.extra}
-                                        onChange={(event) =>
-                                          setOptions((prev) =>
-                                            prev.map((item, i) =>
-                                              i === index ? { ...item, extra: formatNumber(event.target.value) } : item,
-                                            ),
-                                          )
-                                        }
-                                      />
-                                    </td>
-                                    <td>
-                                      <input
-                                        inputMode="numeric"
-                                        aria-label="옵션 재고"
-                                        value={row.stock}
-                                        onChange={(event) =>
-                                          setOptions((prev) =>
-                                            prev.map((item, i) =>
-                                              i === index ? { ...item, stock: formatNumber(event.target.value) } : item,
-                                            ),
-                                          )
-                                        }
-                                      />
-                                    </td>
-                                    <td>
-                                      <button
-                                        type="button"
-                                        className={styles.remove}
-                                        onClick={() =>
-                                          setOptions((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev))
-                                        }
-                                      >
-                                        삭제
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                          <button
-                            type="button"
-                            className={`${styles.btnLine} ${styles.btnSmall}`}
-                            onClick={() => setOptions((prev) => [...prev, emptyOption()])}
-                          >
-                            옵션 추가
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r4">
-                  <h2>상품 사진</h2>
-                  <div className={styles.field}>
-                    <span className={styles.label}>
-                      대표 이미지<i className={styles.req}>*</i>
-                    </span>
-                    <div>
-                      <label
-                        className={`${styles.up} ${mainPhoto || savedMainPhotoRef ? styles.upOn : ''}`}
-                      >
-                        {mainPhoto ? (
-                          <img alt="선택한 대표 이미지 미리보기" src={mainPhoto.url} />
-                        ) : savedMainPhotoRef && draftId ? (
-                          <SavedPhotoThumb
-                            src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/0`}
-                            alt="저장된 대표 이미지 미리보기"
-                            missingText="저장된 대표 사진을 찾을 수 없습니다."
-                          />
-                        ) : (
-                          <>
-                            +
-                            <br />
-                            사진 선택
-                          </>
-                        )}
-                        <input type="file" accept="image/*" aria-label="대표 이미지 선택" onChange={onMainFile} />
-                      </label>
-                      {mainPhoto ? (
-                        <button
-                          type="button"
-                          className={styles.remove}
-                          onClick={() => {
-                            URL.revokeObjectURL(mainPhoto.url);
-                            setMainPhoto(null);
-                          }}
-                        >
-                          대표 이미지 지우기
-                        </button>
-                      ) : null}
-                      <p className={styles.hint}>정사각형 사진을 권장합니다. 목록과 상세 화면 맨 앞에 나옵니다.</p>
-                      {mainPhoto && !mainPhoto.photoRef ? (
-                        <p className={styles.hint}>저장하면 이 대표 사진을 올립니다.</p>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <span className={styles.label}>추가 이미지</span>
-                    <div className={styles.uploads}>
-                      {savedExtraPhotoRefs.map((photoRef, extraIndex) =>
-                        extraPhotos.some((photo) => photo.photoRef === photoRef) ? null : (
-                          <div key={photoRef}>
-                            <div className={`${styles.up} ${styles.upOn}`}>
-                              {draftId ? (
-                                <SavedPhotoThumb
-                                  src={`/api/staff/products/${encodeURIComponent(draftId)}/photos/${extraIndex + 1}`}
-                                  alt={`저장된 추가 이미지 ${extraIndex + 1} 미리보기`}
-                                  missingText="저장된 추가 사진을 찾을 수 없습니다."
-                                />
-                              ) : (
-                                <span className={styles.missingPhoto}>저장된 추가 사진을 찾을 수 없습니다.</span>
-                              )}
-                            </div>
-                          </div>
-                        ),
-                      )}
-                      {extraPhotos.map((photo, index) => (
-                        <div key={photo.url}>
-                          <div className={`${styles.up} ${styles.upOn}`}>
-                            <img alt={`추가 이미지 ${index + 1} 미리보기`} src={photo.url} />
-                          </div>
-                          <button type="button" className={styles.remove} onClick={() => removeExtra(index)}>
-                            삭제
-                          </button>
-                          {photo.photoRef ? null : (
-                            <p className={styles.hint}>저장하면 이 추가 사진을 올립니다.</p>
-                          )}
-                        </div>
-                      ))}
-                      <label className={styles.up}>
-                        +
-                        <br />
-                        사진 추가
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          aria-label="추가 이미지 선택"
-                          onChange={onExtraFiles}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r5">
-                  <h2>상세페이지</h2>
-                  <div className={styles.field} style={{ display: 'block' }}>
-                    <div className={styles.editor}>
-                      <div className={styles.tabs}>
-                        <button
-                          type="button"
-                          aria-pressed={detailMode === 'write'}
-                          onClick={() => {
-                            setDetailMode('write');
-                            setEditorMode('write');
-                          }}
-                        >
-                          직접 작성
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={detailMode === 'html'}
-                          onClick={() => {
-                            setDetailMode('html');
-                            setEditorMode('html');
-                          }}
-                        >
-                          HTML 작성
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={detailMode === 'preview'}
-                          onClick={() => setDetailMode('preview')}
-                        >
-                          미리보기
-                        </button>
-                      </div>
-                      {detailMode === 'write' ? (
-                        <textarea
-                          aria-label="상세페이지 내용"
-                          rows={10}
-                          value={writeText}
-                          onChange={(event) => setWriteText(event.target.value)}
-                        />
-                      ) : null}
-                      {detailMode === 'html' ? (
-                        <textarea
-                          aria-label="상세페이지 HTML"
-                          spellCheck={false}
-                          rows={10}
-                          value={htmlText}
-                          onChange={(event) => setHtmlText(event.target.value)}
-                        />
-                      ) : null}
-                      {detailMode === 'preview' ? (
-                        <iframe
-                          className={styles.preview}
-                          sandbox=""
-                          title="상세페이지 미리보기"
-                          srcDoc={previewDoc(htmlText.trim() ? 'html' : 'write', writeText, htmlText)}
-                        />
-                      ) : null}
-                    </div>
-                    <p className={styles.hint}>
-                      HTML은 글자로만 다루며, 미리보기는 스크립트를 실행하지 않는 창에서만 보여 줍니다.
-                    </p>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r6">
-                  <h2>상품 주요정보</h2>
-                  <div className={styles.field}>
-                    <span className={styles.label}>
-                      상품 상태<i className={styles.req}>*</i>
-                    </span>
-                    <div className={styles.seg}>
-                      <button type="button" aria-pressed={condition === 'new'} onClick={() => setCondition('new')}>
-                        새 상품
-                      </button>
-                      <button type="button" aria-pressed={condition === 'used'} onClick={() => setCondition('used')}>
-                        중고 상품
-                      </button>
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <span className={styles.label}>제품 정보</span>
-                    <div className={styles.grid2}>
-                      <label>
-                        모델명
-                        <input value={model} onChange={(event) => setModel(event.target.value)} />
-                      </label>
-                      <label>
-                        브랜드
-                        <input value={brand} onChange={(event) => setBrand(event.target.value)} />
-                      </label>
-                      <label>
-                        제조사
-                        <input value={maker} onChange={(event) => setMaker(event.target.value)} />
-                      </label>
-                      <label>
-                        원산지
-                        <input value={origin} onChange={(event) => setOrigin(event.target.value)} />
-                      </label>
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <span className={styles.label}>
-                      KC 인증<i className={styles.req}>*</i>
-                    </span>
-                    <div>
-                      <div className={styles.seg}>
-                        <button type="button" aria-pressed={kc === ''} onClick={() => setKc('')}>
-                          미확인
-                        </button>
-                        <button type="button" aria-pressed={kc === 'target'} onClick={() => setKc('target')}>
-                          대상
-                        </button>
-                        <button type="button" aria-pressed={kc === 'nontarget'} onClick={() => setKc('nontarget')}>
-                          비대상
-                        </button>
-                        <button type="button" aria-pressed={kc === 'exempt'} onClick={() => setKc('exempt')}>
-                          면제
-                        </button>
-                      </div>
-                      {kc === 'target' ? (
-                        <div className={styles.grid2} style={{ marginTop: 11 }}>
-                          <label>
-                            인증 기관
-                            <input value={kcOrg} onChange={(event) => setKcOrg(event.target.value)} />
-                          </label>
-                          <label>
-                            인증 번호
-                            <input
-                              id="kn"
-                              placeholder="인증서에 적힌 번호를 그대로 입력"
-                              value={kcNo}
-                              onChange={(event) => setKcNo(event.target.value)}
-                            />
-                          </label>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <span className={styles.label}>
-                      에너지소비효율등급<i className={styles.req}>*</i>
-                    </span>
-                    <div>
-                      <div className={styles.seg}>
-                        <button type="button" aria-pressed={energy === ''} onClick={() => setEnergy('')}>
-                          미확인
-                        </button>
-                        <button type="button" aria-pressed={energy === 'yes'} onClick={() => setEnergy('yes')}>
-                          적용 대상
-                        </button>
-                        <button type="button" aria-pressed={energy === 'no'} onClick={() => setEnergy('no')}>
-                          적용 대상 아님
-                        </button>
-                      </div>
-                      {energy === 'yes' ? (
-                        <label className={styles.grade}>
-                          등급
-                          <input
-                            id="eg"
-                            placeholder="확인한 등급을 그대로 입력"
-                            value={energyGrade}
-                            onChange={(event) => setEnergyGrade(event.target.value)}
-                          />
-                        </label>
-                      ) : null}
-                    </div>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r7">
-                  <h2>상품정보제공고시</h2>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="notice-item">
-                      고시 품목<i className={styles.req}>*</i>
-                    </label>
-                    <div>
-                      <select
-                        id="notice-item"
-                        value={noticeItem}
-                        onChange={(event) => setNoticeItem(event.target.value)}
-                      >
-                        <option value="">선택해 주세요</option>
-                        <option value={NOTICE_ITEM_OFFICE}>{OFFICE_EQUIPMENT_NOTICE.itemGroupName}</option>
-                        <option value={NOTICE_ITEM_OTHER}>다른 품목</option>
-                      </select>
-                      <p className={styles.hint}>
-                        판매 분류와 따로 고릅니다. 확인되지 않은 품목의 항목과 인증값은 채우지 않습니다.
-                      </p>
-                    </div>
-                  </div>
-                  {noticeItem === NOTICE_ITEM_OFFICE ? (
-                    <>
-                      <div className={styles.field}>
-                        <span className={styles.label}>
-                          수입 여부<i className={styles.req}>*</i>
-                        </span>
-                        <ChoiceSeg
-                          value={imported}
-                          onChange={setImported}
-                          options={[
-                            ['', '미확인'],
-                            ['yes', '수입품'],
-                            ['no', '해당 없음'],
-                          ]}
-                        />
-                      </div>
-                      {imported === 'yes' ? (
-                        <div className={styles.field}>
-                          <span className={styles.label}>
-                            병행수입 여부<i className={styles.req}>*</i>
-                          </span>
-                          <ChoiceSeg
-                            value={parallelImport}
-                            onChange={setParallelImport}
-                            options={[
-                              ['', '미확인'],
-                              ['yes', '병행수입'],
-                              ['no', '해당 없음'],
-                            ]}
-                          />
-                        </div>
-                      ) : null}
-                      <div className={styles.field}>
-                        <span className={styles.label}>
-                          휴대형 여부<i className={styles.req}>*</i>
-                        </span>
-                        <ChoiceSeg
-                          value={portable}
-                          onChange={setPortable}
-                          options={[
-                            ['', '미확인'],
-                            ['yes', '휴대형'],
-                            ['no', '해당 없음'],
-                          ]}
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <span className={styles.label}>
-                          고시 항목<i className={styles.req}>*</i>
-                        </span>
-                        <div>
-                          <p className={styles.hint}>
-                            KC 인증과 에너지소비효율등급은 상품 주요정보의 직원 선택을 따릅니다.
-                          </p>
-                          <div className={styles.grid2}>
-                            {visibleOfficeEquipmentValueFields({
-                              noticeItem,
-                              kc,
-                              energy,
-                              imported,
-                              parallelImport,
-                              portable,
-                            }).map((field) => (
-                              <label key={field.key}>
-                                {field.label}
-                                {field.key === 'kcIdentifier' ? null : <i className={styles.req}>*</i>}
-                                <input
-                                  id={`disclosure-${field.key}`}
-                                  value={disclosure[field.key] ?? ''}
-                                  onChange={(event) =>
-                                    setDisclosure((prev) => ({ ...prev, [field.key]: event.target.value }))
-                                  }
-                                />
-                                {field.hint ? <span className={styles.hint}>{field.hint}</span> : null}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </>
-                  ) : null}
-                  {noticeItem === NOTICE_ITEM_OTHER ? (
-                    <div className={styles.field}>
-                      <span className={styles.label}>고시 항목</span>
-                      <p className={styles.hint}>이 품목의 고시 항목은 아직 연결하지 않았습니다.</p>
-                    </div>
-                  ) : null}
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r8">
-                  <h2>배송·반품·교환</h2>
-                  <div className={styles.field}>
-                    <span className={styles.label}>
-                      배송비<i className={styles.req}>*</i>
-                    </span>
-                    <div>
-                      <div className={styles.seg}>
-                        <button type="button" aria-pressed={shipFee === 'free'} onClick={() => setShipFee('free')}>
-                          무료배송
-                        </button>
-                        <button type="button" aria-pressed={shipFee === 'paid'} onClick={() => setShipFee('paid')}>
-                          유료배송
-                        </button>
-                      </div>
-                      {shipFee === 'paid' ? (
-                        <div className={styles.unit} style={{ marginTop: 10 }}>
-                          <input
-                            value={shipAmount}
-                            inputMode="numeric"
-                            aria-label="배송비"
-                            onChange={(event) => setShipAmount(formatNumber(event.target.value))}
-                          />
-                          원
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  {shipFee === 'paid' ? (
-                    <div className={styles.field}>
-                      <label className={styles.label} htmlFor="island-fee">
-                        제주·도서산간 추가 배송비
-                      </label>
-                      <div>
-                        <div className={styles.unit}>
-                          <input
-                            id="island-fee"
-                            value={islandFee}
-                            inputMode="numeric"
-                            placeholder="미입력"
-                            onChange={(event) => setIslandFee(formatNumber(event.target.value))}
-                          />
-                          원
-                        </div>
-                        <p className={styles.hint}>
-                          {islandFee === ''
-                            ? '아직 입력하지 않았습니다. 추가하지 않으면 0을 입력합니다.'
-                            : parseWholeNumber(islandFee).status !== 'ok'
-                              ? '0 이상의 정수만 입력합니다.'
-                              : parseWholeNumber(islandFee).value === 0
-                                ? '추가 배송비 없음으로 입력했습니다.'
-                                : `제주·도서산간에 ${islandFee}원을 더합니다.`}
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="dm">
-                      배송 방법<i className={styles.req}>*</i>
-                    </label>
-                    <select
-                      id="dm"
-                      className={styles.narrow}
-                      value={shipMethod}
-                      onChange={(event) => setShipMethod(event.target.value)}
-                    >
-                      <option value="">미정</option>
-                      <option value="직접배송">직접배송</option>
-                      <option value="택배">택배</option>
-                    </select>
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="ship-period">
-                      예상 배송기간
-                    </label>
-                    <div>
-                      <input
-                        id="ship-period"
-                        placeholder="예: 결제 후 3영업일 이내 발송"
-                        value={shipPeriod}
-                        onChange={(event) => setShipPeriod(event.target.value)}
-                      />
-                      <p className={styles.hint}>조립·점검에 시간이 더 필요하면 예상 기간을 적습니다.</p>
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <span className={styles.label}>반품·교환</span>
-                    <div>
-                      <div className={styles.grid2}>
-                        <label>
-                          반품 배송비 (원)
-                          <input
-                            inputMode="numeric"
-                            value={returnFee}
-                            onChange={(event) => setReturnFee(formatNumber(event.target.value))}
-                          />
-                        </label>
-                        <label>
-                          교환 배송비 (원)
-                          <input
-                            inputMode="numeric"
-                            value={exchangeFee}
-                            onChange={(event) => setExchangeFee(formatNumber(event.target.value))}
-                          />
-                        </label>
-                      </div>
-                      <p className={styles.hint}>이 상품에만 적용됩니다. 새 상품은 저장된 판매 기준을 초기값으로 불러옵니다.</p>
-                    </div>
-                  </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.section}`} id="r9">
-                  <h2>A/S와 특이사항</h2>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="ap">
-                      A/S 전화번호<i className={styles.req}>*</i>
-                    </label>
-                    <input
-                      id="ap"
-                      className={styles.narrow}
-                      value={asPhone}
-                      onChange={(event) => setAsPhone(event.target.value)}
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="am">
-                      A/S 안내<i className={styles.req}>*</i>
-                    </label>
-                    <textarea id="am" rows={2} value={asGuide} onChange={(event) => setAsGuide(event.target.value)} />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="sp">
-                      특이사항
-                    </label>
-                    <textarea
-                      id="sp"
-                      rows={2}
-                      placeholder="고객이 구매 전에 알아야 할 내용"
-                      value={special}
-                      onChange={(event) => setSpecial(event.target.value)}
-                    />
-                  </div>
-                </section>
-
-                {showSaleBlock && saleStartItems.length ? (
-                  <div className={styles.saleBlock} id="sale-block-list">
-                    <p>판매를 시작하려면 아래 항목을 채우거나 수정해 주세요.</p>
-                    {PRODUCT_SECTIONS.map(([sectionId, sectionLabel]) => {
-                      const fields = saleStartItems.filter((item) => item.sectionId === sectionId);
-                      if (!fields.length) return null;
-                      return (
-                        <div key={sectionId} className={styles.saleBlockGroup}>
-                          <a href={`#${sectionId}`}>{sectionLabel}</a>
-                          <ul>
-                            {fields.map((item) => (
-                              <li key={`${item.sectionId}-${item.field}`}>
-                                <a href={`#${item.sectionId}`}>{item.field}</a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      );
-                    })}
                   </div>
                 ) : null}
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="dm">
+                    배송 방법<i className={styles.req}>*</i>
+                  </label>
+                  <select
+                    id="dm"
+                    className={styles.narrow}
+                    value={shipMethod}
+                    onChange={(event) => setShipMethod(event.target.value)}
+                  >
+                    <option value="">미정</option>
+                    <option value="직접배송">직접배송</option>
+                    <option value="택배">택배</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="ship-period">
+                    예상 배송기간
+                  </label>
+                  <div>
+                    <input
+                      id="ship-period"
+                      placeholder="예: 결제 후 3영업일 이내 발송"
+                      value={shipPeriod}
+                      onChange={(event) => setShipPeriod(event.target.value)}
+                    />
+                    <p className={styles.hint}>조립·점검에 시간이 더 필요하면 예상 기간을 적습니다.</p>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <span className={styles.label}>반품·교환</span>
+                  <div>
+                    <div className={styles.grid2}>
+                      <label>
+                        반품 배송비 (원)
+                        <input
+                          inputMode="numeric"
+                          value={returnFee}
+                          onChange={(event) => setReturnFee(formatNumber(event.target.value))}
+                        />
+                      </label>
+                      <label>
+                        교환 배송비 (원)
+                        <input
+                          inputMode="numeric"
+                          value={exchangeFee}
+                          onChange={(event) => setExchangeFee(formatNumber(event.target.value))}
+                        />
+                      </label>
+                    </div>
+                    <p className={styles.hint}>이 상품에만 적용됩니다. 새 상품은 저장된 판매 기준을 초기값으로 불러옵니다.</p>
+                  </div>
+                </div>
+              </section>
 
-                <div className={styles.saveBar}>
-                  <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
-                    {messageError || message !== '필수 항목을 채우면 판매를 시작할 수 있습니다.'
-                    ? message
-                    : missing.length
-                      ? `필수 항목 ${missing.length}곳이 남았습니다.`
-                      : message}
-                  </span>
-                  <button type="button" className={styles.btnLine} onClick={() => setDetailMode('preview')}>
-                    미리보기
+              <section className={`${styles.card} ${styles.section}`} id="r9">
+                <h2>A/S와 특이사항</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="ap">
+                    A/S 전화번호<i className={styles.req}>*</i>
+                  </label>
+                  <input
+                    id="ap"
+                    className={styles.narrow}
+                    value={asPhone}
+                    onChange={(event) => setAsPhone(event.target.value)}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="am">
+                    A/S 안내<i className={styles.req}>*</i>
+                  </label>
+                  <textarea id="am" rows={2} value={asGuide} onChange={(event) => setAsGuide(event.target.value)} />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="sp">
+                    특이사항
+                  </label>
+                  <textarea
+                    id="sp"
+                    rows={2}
+                    placeholder="고객이 구매 전에 알아야 할 내용"
+                    value={special}
+                    onChange={(event) => setSpecial(event.target.value)}
+                  />
+                </div>
+              </section>
+
+              {showSaleBlock && saleStartItems.length ? (
+                <div className={styles.saleBlock} id="sale-block-list">
+                  <p>판매를 시작하려면 아래 항목을 채우거나 수정해 주세요.</p>
+                  {PRODUCT_SECTIONS.map(([sectionId, sectionLabel]) => {
+                    const fields = saleStartItems.filter((item) => item.sectionId === sectionId);
+                    if (!fields.length) return null;
+                    return (
+                      <div key={sectionId} className={styles.saleBlockGroup}>
+                        <a href={`#${sectionId}`}>{sectionLabel}</a>
+                        <ul>
+                          {fields.map((item) => (
+                            <li key={`${item.sectionId}-${item.field}`}>
+                              <a href={`#${item.sectionId}`}>{item.field}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              <div className={styles.saveBar}>
+                <span className={`${styles.saveMsg} ${messageError ? styles.saveErr : ''}`} id="sm">
+                  {messageError || message !== '필수 항목을 채우면 판매를 시작할 수 있습니다.'
+                  ? message
+                  : missing.length
+                    ? `필수 항목 ${missing.length}곳이 남았습니다.`
+                    : message}
+                </span>
+                <button type="button" className={styles.btnLine} onClick={() => setDetailMode('preview')}>
+                  미리보기
+                </button>
+                {editingListedProduct ? (
+                  <button
+                    className={styles.btn}
+                    type="submit"
+                    disabled={saving || preparingPhoto}
+                  >
+                    저장
                   </button>
-                  {editingListedProduct ? (
+                ) : (
+                  <>
                     <button
-                      className={styles.btn}
-                      type="submit"
+                      type="button"
+                      className={styles.btnLine}
+                      onClick={saveDraft}
                       disabled={saving || preparingPhoto}
                     >
-                      저장
+                      임시저장
                     </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.btnLine}
-                        onClick={saveDraft}
-                        disabled={saving || preparingPhoto}
-                      >
-                        임시저장
-                      </button>
-                      <button className={styles.btn} type="submit" disabled={saving || preparingPhoto}>
-                        판매 시작
-                      </button>
-                    </>
-                  )}
-                </div>
+                    <button className={styles.btn} type="submit" disabled={saving || preparingPhoto}>
+                      판매 시작
+                    </button>
+                  </>
+                )}
               </div>
-              <aside className={`${styles.card} ${styles.side}`}>
-                <p>작성 현황</p>
-                <ul>
-                  {SECTIONS.map(([id, label]) => (
-                    <li key={id} className={checks[id] ? styles.ok : ''}>
-                      <a href={`#${id}`}>
-                        <span className={styles.dot}></span>
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            </form>
-            )}
-          </main>
-        </div>
+            </div>
+            <aside className={`${styles.card} ${styles.side}`}>
+              <p>작성 현황</p>
+              <ul>
+                {SECTIONS.map(([id, label]) => (
+                  <li key={id} className={checks[id] ? styles.ok : ''}>
+                    <a href={`#${id}`}>
+                      <span className={styles.dot}></span>
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </form>
+        )}
       </div>
-    </div>
+    </StaffShell>
   );
 }
