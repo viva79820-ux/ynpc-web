@@ -94,6 +94,7 @@ export function detailProductFromPublicRow(row) {
     name,
     price,
     soldOut,
+    totalStock: wholeNumber(row.total_stock),
     hasPhoto: true,
     photoThumbs: extraPhotoCount(row.extra_photo_count) > 0,
     photoSrcs: shopPhotoSrcs(id, row.extra_photo_count),

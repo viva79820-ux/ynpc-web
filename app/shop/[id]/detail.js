@@ -19,7 +19,7 @@ function ConsultLink({ className }) {
   );
 }
 
-function emailConsultHref(contactMailto, product, option, qty) {
+function emailConsultHref(contactMailto, product, option, qty, productTotal) {
   const detailUrl = `https://ynpc.kr/shop/${encodeURIComponent(product.id)}`;
   const optionLabel = option?.label ?? (product.options.length ? '미선택' : '없음');
   const body = [
@@ -27,6 +27,7 @@ function emailConsultHref(contactMailto, product, option, qty) {
     `상세 링크: ${detailUrl}`,
     `옵션: ${optionLabel}`,
     `수량: ${qty}`,
+    ...(productTotal == null ? [] : [`총 상품 금액(배송비 제외): ${formatWon(productTotal)}`]),
   ].join('\r\n');
   return `${contactMailto}?subject=${encodeURIComponent('상품 상담')}&body=${encodeURIComponent(body)}`;
 }
@@ -76,8 +77,38 @@ function optionChoiceLabel(option) {
   return option.label + ' (재고 ' + stock + ')';
 }
 
-function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
+function QuantityStepper({ qty, stock, onQty }) {
+  return (
+    <div className={styles.step} role="group" aria-label="수량 선택">
+      <button type="button" aria-label="수량 줄이기" onClick={() => onQty(-1)} disabled={qty <= 1}>
+        −
+      </button>
+      <output aria-label="선택 수량">{qty}</output>
+      <button
+        type="button"
+        aria-label="수량 늘리기"
+        onClick={() => onQty(1)}
+        disabled={stock != null && qty >= stock}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+function OptionBox({ product, optionId, qty, stock, showQuantity, onOption, onQty, selectId }) {
   if (!product.options.length) {
+    if (showQuantity) {
+      return (
+        <div className={styles.opt}>
+          <p className={styles.lab}>수량</p>
+          <div className={styles.pickQty}>
+            <QuantityStepper qty={qty} stock={stock} onQty={onQty} />
+            <span>최대 {stock.toLocaleString('ko-KR')}개</span>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={styles.opt}>
         <p className={styles.lab}>옵션</p>
@@ -89,8 +120,6 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
   const option = product.options.find((item) => item.id === optionId);
   const extra = option ? option.extra : 0;
   const line = sampleTotal(product.price, extra, qty, optionId);
-  const stock = optionStock(option);
-  const atMax = stock != null && qty >= stock;
 
   return (
     <div className={styles.opt}>
@@ -119,20 +148,7 @@ function OptionBox({ product, optionId, qty, onOption, onQty, selectId }) {
             </button>
           </div>
           <div className={styles.pickQty}>
-            <div className={styles.step}>
-              <button type="button" aria-label="수량 줄이기" onClick={() => onQty(qty - 1)}>
-                −
-              </button>
-              <output>{qty}</output>
-              <button
-                type="button"
-                aria-label="수량 늘리기"
-                onClick={() => onQty(qty + 1)}
-                disabled={atMax}
-              >
-                +
-              </button>
-            </div>
+            <QuantityStepper qty={qty} stock={stock} onQty={onQty} />
             <b>{formatWon(line)}</b>
           </div>
         </div>
@@ -161,15 +177,18 @@ export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs
   const related = relatedProducts || relatedSampleProducts(product.id);
 
   const option = product.options.find((item) => item.id === optionId);
-  const emailHref = !product.soldOut && contactMailto
-    ? emailConsultHref(contactMailto, product, option, qty)
-    : null;
+  const stock = hasOptions ? optionStock(option) : product.totalStock;
+  const showQuantity = !hasOptions && !product.soldOut && stock > 0;
   const needOption = hasOptions && !optionId && !product.soldOut;
   const total = useMemo(() => {
+    if (showQuantity) return BigInt(product.price) * BigInt(qty);
     if (!hasOptions) return product.price;
     return sampleTotal(product.price, option ? option.extra : 0, qty, optionId);
-  }, [hasOptions, product.price, option, qty, optionId]);
+  }, [showQuantity, hasOptions, product.price, option, qty, optionId]);
   const totalText = product.soldOut ? '품절' : needOption ? '옵션을 선택해 주세요' : formatWon(total);
+  const emailHref = !product.soldOut && contactMailto
+    ? emailConsultHref(contactMailto, product, option, qty, showQuantity ? total : null)
+    : null;
 
   function changeOption(next) {
     const nextOption = product.options.find((item) => item.id === next);
@@ -178,10 +197,11 @@ export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs
     setQty(1);
   }
 
-  function changeQty(next) {
-    const stock = optionStock(option);
-    const capped = stock == null ? next : Math.min(next, stock);
-    setQty(Math.max(1, capped));
+  function changeQty(delta) {
+    setQty((current) => {
+      const next = current + delta;
+      return Math.max(1, stock == null ? next : Math.min(next, stock));
+    });
   }
 
   return (
@@ -261,13 +281,15 @@ export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs
               product={product}
               optionId={optionId}
               qty={qty}
+              stock={stock}
+              showQuantity={showQuantity}
               onOption={changeOption}
               onQty={changeQty}
               selectId="shop-option"
             />
             <div className={styles.total}>
-              <span>총 상품 금액</span>
-              <b>{totalText}</b>
+              <span>총 상품 금액 <small>(배송비 제외)</small></span>
+              <b aria-live="polite">{totalText}</b>
             </div>
             <div className={emailHref ? `${styles.buy} ${styles.buyWithEmail}` : styles.buy}>
               <ConsultLink className={styles.consult} />
@@ -375,12 +397,14 @@ export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs
               product={product}
               optionId={optionId}
               qty={qty}
+              stock={stock}
+              showQuantity={showQuantity}
               onOption={changeOption}
               onQty={changeQty}
               selectId="shop-option-side"
             />
             <div className={styles.total}>
-              <span>총 금액</span>
+              <span>총 상품 금액 <small>(배송비 제외)</small></span>
               <b>{totalText}</b>
             </div>
             <div className={styles.buy}>
@@ -420,7 +444,7 @@ export default function ShopDetail({ product, contactMailto, photoSrc, photoSrcs
       </main>
       <div className={styles.bar}>
         <div>
-          <small>판매가</small>
+          <small>{showQuantity ? '총 상품 금액 (배송비 제외)' : '판매가'}</small>
           <b>{formatWon(hasOptions && !optionId ? product.price : total)}</b>
         </div>
         <ConsultLink className={styles.consult} />
