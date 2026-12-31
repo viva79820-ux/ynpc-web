@@ -9,7 +9,8 @@
     "prebuild": "npm run build:cases",
     "build": "next build",
     "start": "next start",
-    "grant-staff": "node --env-file-if-exists=.env.local scripts/grant-staff.mjs"
+    "grant-staff": "node --env-file-if-exists=.env.local scripts/grant-staff.mjs",
+    "withdraw-customer": "node scripts/withdraw-customer.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
