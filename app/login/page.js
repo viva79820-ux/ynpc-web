@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }) {
       preparing="로그인 연결 설정이 필요합니다."
     >
       <p className="lead">이메일과 비밀번호로 로그인합니다.</p>
-      <LoginForm verified={params.verified === '1'} account={await confirmedAccount()} />
+      <LoginForm verified={params.verified === '1' && !params.error} account={await confirmedAccount()} />
     </AuthShell>
   );
 }
